@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AURA · 可视化 AI 助手 UI/UX</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232F5BFF'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%23F2EFE8'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#F2EFE8;
+  --surface:#FBFAF7;
+  --surface-2:#E9E5DC;
+  --ink:#151515;
+  --muted:#6B6B66;
+  --line:#DCD6CB;
+  --cobalt:#2F5BFF;
+  --cobalt-soft:#E2E7FF;
+  --signal:#FF5A3C;
+  --signal-soft:#FFE3DC;
+  --success:#0E8A63;
+  --orb-core:#2F5BFF;
+  --orb-mid:#7EA9FF;
+  --orb-rim:#FFB59F;
+  --shadow:0 24px 50px rgba(21,21,21,.08);
+  --shadow-soft:0 8px 24px rgba(21,21,21,.06);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Hiragino Sans GB","Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --max:1240px;
+  --r-sm:10px;
+  --r-md:16px;
+  --r-lg:22px;
+  --r-xl:30px;
+}
+html[data-theme="dark"]{
+  --paper:#0E1013;
+  --surface:#171A1F;
+  --surface-2:#20242A;
+  --ink:#F3F0E9;
+  --muted:#9B9B95;
+  --line:#2B2F36;
+  --cobalt:#7AA2FF;
+  --cobalt-soft:#1B294B;
+  --signal:#FF8A70;
+  --signal-soft:#3A211B;
+  --success:#4FD1A5;
+  --orb-core:#6F9BFF;
+  --orb-mid:#B1C8FF;
+  --orb-rim:#FF9C84;
+  --shadow:0 24px 60px rgba(0,0,0,.45);
+  --shadow-soft:0 8px 24px rgba(0,0,0,.28);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);
+  font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(60% 50% at 82% -10%,rgba(47,91,255,.10),transparent 60%),
+    radial-gradient(40% 30% at 6% 10%,rgba(255,90,60,.06),transparent 60%),
+    linear-gradient(180deg,rgba(255,255,255,.25),transparent 30%);
+}
+html[data-theme="dark"] body::before{
+  background:
+    radial-gradient(60% 50% at 82% -10%,rgba(122,162,255,.14),transparent 60%),
+    radial-gradient(40% 30% at 6% 10%,rgba(255,138,112,.08),transparent 60%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(21,21,21,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(21,21,21,.035) 1px,transparent 1px);
+  background-size:32px 32px;
+  mask-image:linear-gradient(180deg,black,transparent 70%);
+}
+html[data-theme="dark"] body::after{background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px)}
+::selection{background:var(--cobalt);color:#fff}
+a{color:var(--cobalt);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cobalt);outline-offset:3px;border-radius:6px}
+.topbar{
+  position:sticky;top:0;z-index:40;max-width:var(--max);margin:0 auto;
+  display:flex;align-items:center;gap:14px;padding:16px 24px;
+  background:color-mix(in srgb,var(--paper) 82%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand__dot{
+  width:26px;height:26px;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#fff 0 8%,var(--orb-mid) 26%,var(--orb-core) 66%,#1A2F88 100%);
+  box-shadow:0 0 0 3px var(--cobalt-soft),0 4px 12px rgba(47,91,255,.25);
+}
+.brand__name{font-weight:750;letter-spacing:-.02em;font-size:16px}
+.brand__sub{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.topbar__spacer{flex:1}
+.topbar__nav{display:flex;gap:2px}
+.topbar__nav a{color:var(--muted);font-size:12px;font-weight:650;padding:9px 10px;border-radius:8px}
+.topbar__nav a:hover{color:var(--ink);background:var(--surface-2);text-decoration:none}
+.theme-toggle{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer}
+.theme-toggle svg{width:18px;height:18px}
+.theme-toggle .moon{display:none}
+html[data-theme="dark"] .theme-toggle .sun{display:none}
+html[data-theme="dark"] .theme-toggle .moon{display:block}
+main{max-width:var(--max);margin:0 auto;padding:0 24px 80px}
+.section{padding:64px 0 8px;scroll-margin-top:80px}
+.section + .section{border-top:1px solid var(--line)}
+.eyebrow{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--cobalt);margin-bottom:12px}
+.eyebrow::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,var(--line),transparent)}
+.section h2{margin:0 0 10px;font-size:clamp(28px,3.2vw,40px);line-height:1.08;letter-spacing:-.035em;font-weight:760}
+.section__lead{margin:0 0 30px;max-width:760px;color:var(--muted);font-size:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-soft)}
+.card--flat{box-shadow:none}
+.label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:stretch;padding:52px 0 16px}
+.hero__copy{padding:16px 0}
+.hero h1{margin:0 0 16px;font-size:clamp(42px,5.6vw,72px);line-height:.98;letter-spacing:-.055em;font-weight:780}
+.hero h1 em{font-style:normal;color:var(--cobalt)}
+.hero__lead{max-width:560px;margin:0 0 22px;color:var(--muted);font-size:17px}
+.hero__meta{display:flex;flex-wrap:wrap;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:11px;font-weight:650;color:var(--muted)}
+.badge--accent{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+html[data-theme="dark"] .badge--accent{color:#0B1020}
+.badge__dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.hero__stage{
+  position:relative;overflow:hidden;min-height:380px;border-radius:var(--r-xl);
+  background:linear-gradient(160deg,var(--surface),var(--surface-2));
+  border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;padding:28px;
+}
+.hero__stage::before{content:"";position:absolute;width:60%;aspect-ratio:1;right:-10%;top:-20%;border-radius:50%;background:radial-gradient(circle,var(--cobalt-soft),transparent 68%)}
+.stage__top{display:flex;justify-content:space-between;align-items:center;position:relative}
+.stage__label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.stage__orb-wrap{position:relative;display:grid;place-items:center;flex:1;min-height:210px}
+.presence{position:relative;width:190px;height:190px;border-radius:50%;display:grid;place-items:center;isolation:isolate}
+.presence__halo{position:absolute;inset:-18px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--cobalt) 18%,transparent),transparent 68%);filter:blur(10px);animation:breathe 4.4s ease-in-out infinite}
+.presence__core{position:relative;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 5%,var(--orb-mid) 22%,var(--orb-core) 62%,#13267A 100%);box-shadow:0 0 0 1px color-mix(in srgb,var(--cobalt) 30%,transparent),0 20px 50px color-mix(in srgb,var(--cobalt) 30%,transparent);overflow:hidden}
+.presence__core::before{content:"";position:absolute;inset:-20%;background:conic-gradient(from 200deg,transparent,rgba(255,255,255,.45),transparent 35%,transparent 70%,rgba(255,181,159,.45),transparent 88%);animation:spin 9s linear infinite;mix-blend-mode:screen}
+.presence__core::after{content:"";position:absolute;left:22%;top:18%;width:36%;height:24%;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(8px);transform:rotate(-18deg)}
+.presence__ring{position:absolute;inset:8px;border-radius:50%;border:1px solid color-mix(in srgb,var(--cobalt) 34%,transparent);animation:pulse 3.2s ease-out infinite}
+.presence__ring:nth-child(2){animation-delay:.9s}
+.presence__ring:nth-child(3){animation-delay:1.8s}
+.presence__wave{position:absolute;display:flex;gap:3px;align-items:center;justify-content:center;bottom:26px;left:0;right:0;height:26px;opacity:0}
+.presence__wave i{display:block;width:3px;border-radius:2px;background:rgba(255,255,255,.82);height:8px;animation:wave 1.1s ease-in-out infinite}
+.presence__wave i:nth-child(2){animation-delay:.1s}.presence__wave i:nth-child(3){animation-delay:.2s}.presence__wave i:nth-child(4){animation-delay:.3s}.presence__wave i:nth-child(5){animation-delay:.15s}.presence__wave i:nth-child(6){animation-delay:.05s}.presence__wave i:nth-child(7){animation-delay:.25s}
+@keyframes breathe{0%,100%{transform:scale(.92);opacity:.55}50%{transform:scale(1.06);opacity:.95}}
+@keyframes pulse{0%{transform:scale(.76);opacity:.8}80%,100%{transform:scale(1.18);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wave{0%,100%{height:7px;opacity:.55}50%{height:22px;opacity:1}}
+.hero__stage[data-state="listening"] .presence__wave{opacity:1}
+.hero__stage[data-state="thinking"] .presence__core{filter:saturate(.7) brightness(1.05)}
+.hero__stage[data-state="acting"] .presence__core{background:radial-gradient(circle at 34% 28%,#fff 0 5%,#FFC1B1 22%,var(--signal) 62%,#7A1E10 100%);box-shadow:0 0 0 1px var(--signal),0 20px 50px color-mix(in srgb,var(--signal) 26%,transparent)}
+.hero__stage[data-state="speaking"] .presence__ring{animation-duration:1.6s}
+.stage__bottom{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.stage__state{font-size:13px;font-weight:650}
+.stage__hint{font-size:12px;color:var(--muted);margin-top:2px}
+.stage__controls{display:flex;gap:6px}
+.orb-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.orb-btn:hover{color:var(--ink);border-color:var(--ink)}
+.orb-btn svg{width:15px;height:15px}
+.principles{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.principle{padding:22px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:transparent;min-height:200px;display:flex;flex-direction:column}
+.principle__no{font-family:var(--mono);font-size:10px;color:var(--cobalt);letter-spacing:.12em}
+.principle h3{margin:auto 0 6px;font-size:18px;letter-spacing:-.02em}
+.principle p{margin:0;font-size:13px;color:var(--muted)}
+.presence-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.state-card{padding:18px 16px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);display:flex;flex-direction:column;gap:12px;cursor:pointer;text-align:left}
+.state-card:hover{border-color:var(--cobalt)}
+.state-card.is-active{border-color:var(--cobalt);box-shadow:0 0 0 1px var(--cobalt)}
+.state-card__orb{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 5%,var(--orb-mid) 24%,var(--orb-core) 65%,#13267A 100%);box-shadow:0 6px 18px color-mix(in srgb,var(--cobalt) 24%,transparent);position:relative}
+.state-card__orb::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid color-mix(in srgb,var(--cobalt) 30%,transparent)}
+.state-card[data-state="thinking"] .state-card__orb{filter:saturate(.65)}
+.state-card[data-state="acting"] .state-card__orb{background:radial-gradient(circle at 34% 28%,#fff 0 5%,#FFC1B1 24%,var(--signal) 65%,#7A1E10 100%)}
+.state-card[data-state="speaking"] .state-card__orb{box-shadow:0 0 0 6px color-mix(in srgb,var(--cobalt) 14%,transparent),0 6px 18px color-mix(in srgb,var(--cobalt) 24%,transparent)}
+.state-card b{font-size:13px}
+.state-card span{font-size:11px;color:var(--muted);line-height:1.45}
+.palette-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:24px}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.swatch{border:1px solid var(--line);border-radius:12px;padding:12px;min-height:100px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff}
+.swatch small{font-family:var(--mono);font-size:9px;opacity:.8}
+.swatch b{font-size:12px}
+.swatch--dark-text{color:#151515}
+.semantic-list{display:flex;flex-direction:column}
+.semantic-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:12px}
+.semantic-row:last-child{border-bottom:0}
+.semantic-chip{width:20px;height:20px;border-radius:6px;flex:0 0 auto}
+.semantic-row b{font-weight:650;min-width:76px}
+.semantic-row span{margin-left:auto;color:var(--muted);text-align:right}
+.contrast-callout{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--signal);border-radius:8px;font-size:12px;color:var(--muted);background:var(--surface)}
+.contrast-callout b{color:var(--signal)}
+.type-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:24px}
+.type-spec{padding:26px}
+.type-spec .display{font-size:clamp(40px,4.8vw,64px);line-height:1.02;letter-spacing:-.055em;font-weight:780}
+.type-spec .h1{font-size:30px;letter-spacing:-.04em;font-weight:760;margin:16px 0 4px}
+.type-spec .h2{font-size:20px;letter-spacing:-.02em;font-weight:680;margin:12px 0 4px}
+.type-spec .body{font-size:16px;color:var(--muted);margin:8px 0}
+.type-spec .meta{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.type-table{width:100%;border-collapse:collapse;font-size:12px}
+.type-table th{text-align:left;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--muted);font-weight:500;padding:9px 0;border-bottom:1px solid var(--line)}
+.type-table td{padding:10px 0;border-bottom:1px solid var(--line)}
+.type-table td:last-child{text-align:right;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.type-table tr:last-child td{border-bottom:0}
+.components{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.specimen{padding:22px}
+.specimen h3{margin:0 0 4px;font-size:15px}
+.specimen p{margin:0 0 16px;font-size:12px;color:var(--muted)}
+.command{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);box-shadow:var(--shadow-soft)}
+.command__ph{flex:1;font-size:14px;color:var(--muted)}
+.command__icon{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.command__icon--send{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+html[data-theme="dark"] .command__icon--send{color:#0B1020}
+.command__icon svg{width:16px;height:16px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;font-size:12px;font-weight:650;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--ink);color:var(--ink)}
+.chip svg{width:13px;height:13px;color:var(--cobalt)}
+.chip.is-active{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+html[data-theme="dark"] .chip.is-active{background:var(--ink);color:#0E1013}
+.bubble{max-width:86%;padding:11px 13px;border-radius:16px;font-size:13px;line-height:1.5}
+.bubble--user{margin-left:auto;background:var(--ink);color:var(--paper);border-bottom-right-radius:5px}
+html[data-theme="dark"] .bubble--user{color:#0E1013}
+.bubble--ai{background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:5px}
+.bubble__meta{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:7px}
+.stream-caret{display:inline-block;width:7px;height:14px;background:var(--cobalt);vertical-align:-2px;margin-left:2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.steps{display:flex;flex-direction:column;gap:7px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+.step{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--muted)}
+.step__dot{width:15px;height:15px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:8px;color:var(--muted);flex:0 0 auto}
+.step.done .step__dot{background:var(--success);border-color:var(--success);color:#fff}
+.context-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface);display:flex;gap:10px;align-items:center;margin-top:9px}
+.context-card__icon{width:34px;height:34px;border-radius:10px;background:var(--cobalt-soft);display:grid;place-items:center;color:var(--cobalt);flex:0 0 auto}
+.context-card__icon svg{width:17px;height:17px}
+.context-card b{display:block;font-size:12px}
+.context-card span{font-size:10px;color:var(--muted)}
+.context-card__action{margin-left:auto;font-size:10px;font-weight:700;color:var(--cobalt);border:0;background:transparent;cursor:pointer}
+.confirm{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px;box-shadow:var(--shadow-soft)}
+.confirm__title{font-size:12px;font-weight:700;margin-bottom:4px}
+.confirm__text{font-size:11px;color:var(--muted);margin-bottom:12px}
+.confirm__actions{display:flex;gap:8px}
+.btn{min-height:36px;padding:8px 13px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:650;cursor:pointer}
+.btn--primary{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+html[data-theme="dark"] .btn--primary{color:#0B1020}
+.btn--ghost{background:transparent}
+.toast{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--ink);color:var(--paper);font-size:11px;box-shadow:var(--shadow-soft)}
+html[data-theme="dark"] .toast{color:#0E1013}
+.toast button{margin-left:auto;background:transparent;border:0;color:inherit;font-weight:700;cursor:pointer}
+.screens-wrap{position:relative}
+.screens{display:flex;gap:14px;overflow-x:auto;padding:8px 4px 16px;scroll-snap-type:x proximity}
+.phone{flex:0 0 228px;width:228px;border-radius:34px;padding:6px;background:var(--ink);box-shadow:0 24px 50px rgba(21,21,21,.18);scroll-snap-align:start}
+html[data-theme="dark"] .phone{background:#050607;box-shadow:0 24px 50px rgba(0,0,0,.55)}
+.phone__screen{position:relative;height:486px;border-radius:29px;overflow:hidden;background:var(--paper);display:flex;flex-direction:column}
+.phone__status{display:flex;justify-content:space-between;padding:10px 14px 2px;font-size:8px;font-weight:700}
+.phone__island{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:52px;height:15px;border-radius:99px;background:#050607}
+.phone__body{position:relative;flex:1;padding:8px 12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.phone__caption{display:flex;justify-content:space-between;margin:9px 2px 0;font-size:12px}
+.phone__caption span{font-family:var(--mono);font-size:9px;color:var(--muted)}
+.dock{display:flex;align-items:center;justify-content:space-between;margin:0 8px 8px;padding:6px 10px;border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:var(--shadow-soft)}
+.dock span{font-size:7px;color:var(--muted);font-weight:650;display:flex;flex-direction:column;align-items:center;gap:2px}
+.dock svg{width:14px;height:14px}
+.dock .active{color:var(--ink)}
+.dock__ask{width:38px;height:38px;border-radius:50%;border:0;background:radial-gradient(circle at 34% 30%,#fff 0 5%,var(--orb-mid) 24%,var(--orb-core) 66%,#13267A 100%);box-shadow:0 0 0 3px var(--cobalt-soft);flex:0 0 auto}
+.mini-head{display:flex;align-items:center;gap:7px}
+.mini-head h3{margin:0;font-size:13px;font-weight:750;letter-spacing:-.02em}
+.mini-head p{margin:0;font-size:7px;color:var(--muted)}
+.mini-head .sp{flex:1}
+.mini-btn{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--muted)}
+.mini-btn svg{width:11px;height:11px}
+.mini-card{border:1px solid var(--line);border-radius:13px;padding:9px;background:var(--surface)}
+.mini-card--accent{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+html[data-theme="dark"] .mini-card--accent{color:#0B1020}
+.mini-card--context{background:var(--surface-2);border-color:transparent}
+.mini-row{display:flex;align-items:center;gap:7px}
+.mini-row + .mini-row{margin-top:6px}
+.mini-sq{width:24px;height:24px;border-radius:8px;background:var(--cobalt-soft);display:grid;place-items:center;color:var(--cobalt);flex:0 0 auto}
+.mini-sq svg{width:12px;height:12px}
+.mini-title{font-size:8px;font-weight:700}
+.mini-sub{font-size:6.5px;color:var(--muted)}
+.mini-card--accent .mini-sub{color:rgba(255,255,255,.72)}
+.mini-right{margin-left:auto;font-size:7px;font-weight:700;text-align:right}
+.mini-tag{font-size:6px;padding:2px 5px;border-radius:99px;background:var(--cobalt-soft);color:var(--cobalt);font-weight:700}
+.mini-tag--signal{background:var(--signal-soft);color:var(--signal)}
+.presence-mini{display:flex;align-items:center;gap:8px}
+.presence-mini__orb{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 5%,var(--orb-mid) 24%,var(--orb-core) 65%,#13267A 100%);box-shadow:0 0 0 4px var(--cobalt-soft);position:relative;flex:0 0 auto}
+.presence-mini__orb::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid color-mix(in srgb,var(--cobalt) 30%,transparent)}
+.chat-list{display:flex;flex-direction:column;gap:7px;overflow:hidden}
+.chat-bubble{max-width:88%;padding:8px 9px;border-radius:12px;font-size:8px;line-height:1.45}
+.chat-bubble--user{margin-left:auto;background:var(--ink);color:var(--paper);border-bottom-right-radius:4px}
+html[data-theme="dark"] .chat-bubble--user{color:#0E1013}
+.chat-bubble--ai{background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chat-bubble .chat-card{margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:9px;display:flex;gap:6px;align-items:center;background:var(--paper)}
+.chat-bubble .chat-card b{font-size:7px;display:block}
+.chat-bubble .chat-card span{font-size:6px;color:var(--muted)}
+.chat-time{font-size:6.5px;color:var(--muted);text-align:center;margin:2px 0}
+.composer-mini{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--surface);margin-top:auto}
+.composer-mini span{flex:1;font-size:8px;color:var(--muted)}
+.composer-mini .mini-btn{width:28px;height:28px}
+.composer-mini .senda{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+html[data-theme="dark"] .composer-mini .senda{color:#0B1020}
+.voice-screen{background:#07090C;color:#F3F0E9}
+.voice-screen .dock{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+.voice-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;position:relative}
+.voice-orb{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 4%,#9BBCFF 20%,#3D6BFF 58%,#0B1A4A 100%);box-shadow:0 0 60px rgba(61,107,255,.45),0 0 0 1px rgba(255,255,255,.12);position:relative}
+.voice-orb::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1px solid rgba(155,188,255,.24);animation:pulse 2.6s ease-out infinite}
+.voice-orb::after{content:"";position:absolute;left:24%;top:18%;width:34%;height:22%;border-radius:50%;background:rgba(255,255,255,.45);filter:blur(7px);transform:rotate(-18deg)}
+.voice-caption{text-align:center;margin-top:18px}
+.voice-caption b{display:block;font-size:11px;margin-bottom:4px}
+.voice-caption span{font-size:8px;color:rgba(243,240,233,.58)}
+.voice-controls{display:flex;gap:9px;margin-top:auto;padding-bottom:8px}
+.voice-controls .mini-btn{width:34px;height:34px;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);color:#F3F0E9}
+.voice-controls .end{background:var(--signal);border-color:var(--signal);color:#fff}
+.explore-card{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--surface)}
+.explore-card b{display:block;font-size:8px;line-height:1.4;margin-bottom:4px}
+.explore-card span{font-size:6px;color:var(--muted)}
+.explore-card .chip{margin-top:6px;padding:3px 6px;font-size:6px}
+.memory-row{display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid var(--line);font-size:8px}
+.memory-row:last-child{border-bottom:0}
+.memory-row .mini-sq{width:20px;height:20px}
+.memory-row span{margin-left:auto;font-size:7px;color:var(--muted)}
+.flows{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.flow{padding:22px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.flow h3{margin:0 0 4px;font-size:15px}
+.flow p{margin:0 0 14px;font-size:12px;color:var(--muted)}
+.flow ol{margin:0;padding-left:18px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+.flow li::marker{color:var(--cobalt);font-family:var(--mono);font-size:10px}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.rules-col{padding:22px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.rules-col h3{margin:0 0 12px;font-size:15px}
+.rules-col ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;font-size:12px;color:var(--muted)}
+.rules-col li{display:flex;gap:8px}
+.rules-col li::before{content:"";width:14px;height:14px;border-radius:4px;flex:0 0 auto;margin-top:1px}
+.rules-col--do li::before{background:var(--success);opacity:.18;box-shadow:inset 0 0 0 1px var(--success)}
+.rules-col--dont li::before{background:var(--signal);opacity:.16;box-shadow:inset 0 0 0 1px var(--signal)}
+.checklist{display:grid;grid-template-columns:1fr 1fr;gap:10px 26px;padding:22px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.checklist label{display:flex;gap:9px;font-size:12px;color:var(--muted)}
+.checklist input{appearance:none;width:16px;height:16px;border-radius:4px;border:1px solid var(--line);margin-top:1px;flex:0 0 auto;background:var(--paper)}
+.checklist input:checked{background:var(--cobalt);border-color:var(--cobalt)}
+.checklist input:checked::after{content:"";display:block;width:3px;height:7px;margin:1px auto;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(40deg)}
+footer{max-width:var(--max);margin:0 auto;padding:26px 24px 50px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+@media (min-width:1180px){
+  .screens{gap:12px}
+  .phone{flex:0 0 220px;width:220px}
+  .phone__screen{height:470px}
+}
+@media (max-width:980px){
+  .hero,.palette-layout,.type-layout{grid-template-columns:1fr}
+  .principles{grid-template-columns:1fr 1fr}
+  .presence-grid{grid-template-columns:1fr 1fr}
+  .components,.rules{grid-template-columns:1fr}
+  .flows{grid-template-columns:1fr}
+  .checklist{grid-template-columns:1fr}
+  .topbar__nav{display:none}
+}
+@media (max-width:560px){
+  main{padding:0 16px 60px}
+  .topbar{padding:12px 16px}
+  .principles,.presence-grid,.swatches{grid-template-columns:1fr}
+  .hero h1{font-size:42px}
+  .hero__stage{padding:20px}
+  .stage__bottom{flex-direction:column;align-items:flex-start;gap:12px}
+  .stage__controls{width:100%;justify-content:space-between}
+  .phone{flex:0 0 236px;width:236px}
+  .phone__screen{height:496px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.3A8.3 8.3 0 0 1 9.7 4 8.5 8.5 0 1 0 20 14.3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="4" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19 13.2c.1-.4.1-.8 0-1.2l1.5-1.2-1.5-2.6-1.8.7c-.4-.3-.8-.5-1.2-.7l-.3-1.9h-3l-.3 1.9c-.4.2-.8.4-1.2.7l-1.8-.7-1.5 2.6 1.5 1.2c-.1.4-.1.8 0 1.2l-1.5 1.2 1.5 2.6 1.8-.7c.4.3.8.5 1.2.7l.3 1.9h3l.3-1.9c.4-.2.8-.4 1.2-.7l1.8.7 1.5-2.6-1.5-1.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18" cy="12" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5c.5 4.7 2.8 7 7.5 7.5-4.7.5-7 2.8-7.5 7.5-.5-4.7-2.8-7-7.5-7.5 4.7-.5 7-2.8 7.5-7.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-today" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 3.5V7M16 3.5V7M4 10h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-memory" viewBox="0 0 24 24"><path d="M8 4.5h8A3.5 3.5 0 0 1 19.5 8v8A3.5 3.5 0 0 1 16 19.5H8A3.5 3.5 0 0 1 4.5 16V8A3.5 3.5 0 0 1 8 4.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6.5 16.5a3.2 3.2 0 0 1 .3-6.4 4.4 4.4 0 0 1 8.3 1.2 3.4 3.4 0 0 1-.2 6.8H6.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5 14.5 9.5M7.5 17.5l-1 1a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0M16.5 6.5l1-1a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand"><div class="brand__dot"></div><div><div class="brand__name">AURA</div><div class="brand__sub">Visual Assistant / UI-UX</div></div></div>
+  <div class="topbar__spacer"></div>
+  <nav class="topbar__nav" aria-label="设计板导航">
+    <a href="#principles">原则</a><a href="#presence">临场</a><a href="#color">色彩</a><a href="#type">字体</a><a href="#components">组件</a><a href="#screens">界面</a><a href="#flows">交互</a><a href="#rules">规则</a>
+  </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换浅色/深色" aria-pressed="false"><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero__copy">
+      <div class="eyebrow">Visual AI Assistant · Interaction Study</div>
+      <h1>一个你能<br><em>看见</em>的 AI。</h1>
+      <p class="hero__lead">不是把聊天框塞进 App，而是让助手有一个持续存在的“临场”：它会呼吸、会听、会思考、会执行，也能在任何页面被叫出来。深色与浅色都像一张安静的纸。</p>
+      <div class="hero__meta">
+        <span class="badge badge--accent"><span class="badge__dot"></span> AI-native</span>
+        <span class="badge">Presence-first</span><span class="badge">Streaming</span><span class="badge">Voice &amp; Text</span><span class="badge">Light / Dark</span>
+      </div>
+    </div>
+    <div class="hero__stage" id="heroStage" data-state="idle">
+      <div class="stage__top"><span class="stage__label">Presence / 01</span><span class="badge">Live</span></div>
+      <div class="stage__orb-wrap">
+        <div class="presence">
+          <span class="presence__ring"></span><span class="presence__ring"></span><span class="presence__ring"></span>
+          <span class="presence__halo"></span>
+          <span class="presence__core"><span class="presence__wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+        </div>
+      </div>
+      <div class="stage__bottom">
+        <div><div class="stage__state" id="stageState">我在听</div><div class="stage__hint">点下面的状态，看看它会怎么变。</div></div>
+        <div class="stage__controls">
+          <button class="orb-btn" data-state-btn="idle" aria-label="待机"><svg><use href="#i-moon"/></svg></button>
+          <button class="orb-btn" data-state-btn="listening" aria-label="聆听"><svg><use href="#i-mic"/></svg></button>
+          <button class="orb-btn" data-state-btn="thinking" aria-label="思考"><svg><use href="#i-spark"/></svg></button>
+          <button class="orb-btn" data-state-btn="acting" aria-label="执行"><svg><use href="#i-check"/></svg></button>
+          <button class="orb-btn" data-state-btn="speaking" aria-label="说话"><svg><use href="#i-wave"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="principles">
+    <div class="eyebrow">01 / Principles</div><h2>助手不是一个页面，是一个在场</h2>
+    <p class="section__lead">四个原则决定它怎么出现、怎么回应、什么时候安静。重点不是“AI 感”，而是让人知道它此刻在做什么。</p>
+    <div class="principles">
+      <article class="principle"><span class="principle__no">01</span><h3>Present</h3><p>助手在每一页都有一个可被叫出的入口；不是必须切到聊天页才能提问。</p></article>
+      <article class="principle"><span class="principle__no">02</span><h3>Responsive</h3><p>先给一个可见的反应：呼吸、波形、状态词，再给结果。不要只转圈。</p></article>
+      <article class="principle"><span class="principle__no">03</span><h3>Contextual</h3><p>回答里直接带可操作卡片；下一步就在原地，不要让用户再找一次。</p></article>
+      <article class="principle"><span class="principle__no">04</span><h3>Private</h3><p>记忆可查看、可删除；执行前确认，执行后可撤销。</p></article>
+    </div>
+  </section>
+
+  <section class="section" id="presence">
+    <div class="eyebrow">02 / Presence</div><h2>五种状态，一眼能读懂</h2>
+    <p class="section__lead">同一个核心，用颜色、环和波形区分状态。状态词始终可见；不靠颜色单独传达。</p>
+    <div class="presence-grid" id="stateGrid">
+      <button class="state-card is-active" data-state="idle"><span class="state-card__orb"></span><b>Idle · 待机</b><span>缓慢呼吸，等待被叫醒。</span></button>
+      <button class="state-card" data-state="listening"><span class="state-card__orb"></span><b>Listening · 聆听</b><span>波形跟随音量，字幕实时出现。</span></button>
+      <button class="state-card" data-state="thinking"><span class="state-card__orb"></span><b>Thinking · 思考</b><span>降低饱和，提示正在组织答案。</span></button>
+      <button class="state-card" data-state="acting"><span class="state-card__orb"></span><b>Acting · 执行</b><span>珊瑚色，步骤卡逐项打勾。</span></button>
+      <button class="state-card" data-state="speaking"><span class="state-card__orb"></span><b>Speaking · 说话</b><span>环加速，文字与语音同步。</span></button>
+    </div>
+  </section>
+
+  <section class="section" id="color">
+    <div class="eyebrow">03 / Color</div><h2>纸、墨、电光蓝，一点珊瑚</h2>
+    <p class="section__lead">不使用常见的 AI 紫。暖纸底降低屏幕冷感，墨色承担文字，电光蓝表示“助手在这里”，珊瑚只给执行与风险。</p>
+    <div class="palette-layout">
+      <div class="card specimen">
+        <div class="label">Palette · Light</div>
+        <div class="swatches" style="margin-top:14px">
+          <div class="swatch" style="background:#151515"><small>ink</small><b>#151515</b></div>
+          <div class="swatch" style="background:#2F5BFF"><small>cobalt</small><b>#2F5BFF</b></div>
+          <div class="swatch" style="background:#FF5A3C"><small>signal</small><b>#FF5A3C</b></div>
+          <div class="swatch swatch--dark-text" style="background:#F2EFE8"><small>paper</small><b>#F2EFE8</b></div>
+          <div class="swatch swatch--dark-text" style="background:#FBFAF7"><small>surface</small><b>#FBFAF7</b></div>
+          <div class="swatch swatch--dark-text" style="background:#E2E7FF"><small>cobalt soft</small><b>#E2E7FF</b></div>
+          <div class="swatch swatch--dark-text" style="background:#FFE3DC"><small>signal soft</small><b>#FFE3DC</b></div>
+          <div class="swatch swatch--dark-text" style="background:#DCD6CB"><small>line</small><b>#DCD6CB</b></div>
+        </div>
+        <div class="label" style="margin-top:24px">Palette · Dark</div>
+        <div class="swatches" style="margin-top:14px">
+          <div class="swatch" style="background:#F3F0E9;color:#151515"><small>ink</small><b>#F3F0E9</b></div>
+          <div class="swatch" style="background:#7AA2FF;color:#0E1013"><small>cobalt</small><b>#7AA2FF</b></div>
+          <div class="swatch" style="background:#FF8A70;color:#0E1013"><small>signal</small><b>#FF8A70</b></div>
+          <div class="swatch" style="background:#0E1013"><small>paper</small><b>#0E1013</b></div>
+          <div class="swatch" style="background:#171A1F"><small>surface</small><b>#171A1F</b></div>
+          <div class="swatch" style="background:#1B294B"><small>cobalt soft</small><b>#1B294B</b></div>
+          <div class="swatch" style="background:#3A211B"><small>signal soft</small><b>#3A211B</b></div>
+          <div class="swatch" style="background:#2B2F36"><small>line</small><b>#2B2F36</b></div>
+        </div>
+        <div class="contrast-callout"><b>注意</b>：电光蓝上的白字对比度足够；珊瑚色只用于执行/危险，不用于大面积背景。浅色纸底上的次级文字保持 4.5:1。</div>
+      </div>
+      <div class="card specimen">
+        <div class="label">Semantic Roles</div>
+        <div class="semantic-list" style="margin-top:8px">
+          <div class="semantic-row"><span class="semantic-chip" style="background:var(--cobalt)"></span><b>cobalt</b><span>助手存在 / 主操作</span></div>
+          <div class="semantic-row"><span class="semantic-chip" style="background:var(--signal)"></span><b>signal</b><span>执行 / 打断 / 风险</span></div>
+          <div class="semantic-row"><span class="semantic-chip" style="background:var(--success)"></span><b>success</b><span>完成 / 已保存</span></div>
+          <div class="semantic-row"><span class="semantic-chip" style="background:var(--surface-2)"></span><b>paper</b><span>底色 / 静态表面</span></div>
+          <div class="semantic-row"><span class="semantic-chip" style="background:var(--line)"></span><b>line</b><span>分隔 / 输入边界</span></div>
+        </div>
+        <div class="label" style="margin-top:22px">Typography</div>
+        <div class="type-spec" style="padding:0;margin-top:10px">
+          <div class="display" style="font-size:38px">18°</div>
+          <div class="h1" style="font-size:24px">下午好，王先生</div>
+          <div class="body" style="font-size:13px">今天有两件事到期，傍晚有风，适合跑步。</div>
+          <div class="meta">System Sans · SF Pro / PingFang SC</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="type">
+    <div class="eyebrow">04 / Typography</div><h2>大标题，短句子，清楚的状态</h2>
+    <p class="section__lead">AI 产品的字号不需要花哨，关键是层级和节奏。数字用等宽数字，长文不超过屏幕宽减 32。</p>
+    <div class="type-layout">
+      <div class="card type-spec">
+        <div class="label">Specimen</div>
+        <div class="display">Make it<br>visible.</div>
+        <div class="h1">今天适合跑步吗？</div>
+        <div class="h2">适合。傍晚 18°，有风。</div>
+        <div class="body">慢跑 30 分钟就好，记得带一件薄外套。你已经连续三天完成待办了。</div>
+        <div class="meta">数字使用 tabular numerals；状态词永远和颜色一起出现。</div>
+      </div>
+      <div class="card specimen">
+        <div class="label">Scale</div>
+        <table class="type-table" style="margin-top:10px">
+          <thead><tr><th>Token</th><th>用途</th><th>Size</th></tr></thead>
+          <tbody>
+            <tr><td>display</td><td>页面主标题</td><td>44–64 · Bold</td></tr>
+            <tr><td>title</td><td>区块 / 卡片</td><td>22–30 · Semibold</td></tr>
+            <tr><td>body</td><td>正文 / 对话</td><td>16–17 · Regular</td></tr>
+            <tr><td>meta</td><td>时间 / 说明</td><td>11–13 · Regular</td></tr>
+            <tr><td>mono</td><td>状态 / 标签</td><td>10–11 · Mono</td></tr>
+          </tbody>
+        </table>
+        <div class="contrast-callout" style="margin-top:18px">英文主标题可用 Space Grotesk，正文 DM Sans；iOS 生产环境沿用 SF Pro + PingFang，避免中文回退差异。当前视觉板使用系统字体。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="components">
+    <div class="eyebrow">05 / Components</div><h2>交互件都围绕“下一步”</h2>
+    <p class="section__lead">命令条、建议 chip、执行步骤、上下文卡、确认卡和撤销 toast，是这套助手最主要的交互词汇。</p>
+    <div class="components">
+      <div class="card specimen"><h3>Command Bar</h3><p>任何页面都能叫出；有文字时右侧变发送，空输入时是语音。</p>
+        <div class="command"><span class="command__ph">问我任何事，或让我帮你做…</span><span class="command__icon"><svg><use href="#i-mic"/></svg></span><span class="command__icon command__icon--send"><svg><use href="#i-send"/></svg></span></div>
+      </div>
+      <div class="card specimen"><h3>Suggestion Chips</h3><p>把“可以做什么”直接说出来；最多 5 个，随上下文变化。</p>
+        <div class="chips" id="chipRow"><button class="chip is-active"><svg><use href="#i-cloud"/></svg>今天穿什么</button><button class="chip"><svg><use href="#i-list"/></svg>整理待办</button><button class="chip"><svg><use href="#i-spark"/></svg>写一段总结</button><button class="chip"><svg><use href="#i-memory"/></svg>记住偏好</button></div>
+      </div>
+      <div class="card specimen"><h3>Streaming Answer</h3><p>先出文字，再出工具步骤；完成一项划掉一项。</p>
+        <div class="bubble bubble--ai">适合。傍晚 18°，有风，慢跑 30 分钟就好。<span class="stream-caret"></span>
+          <div class="steps"><div class="step done"><span class="step__dot">✓</span>查了上海天气</div><div class="step done"><span class="step__dot">✓</span>读了今天的待办</div><div class="step"><span class="step__dot">…</span>整理成一句话</div></div>
+          <div class="bubble__meta">AURA · 正在生成</div>
+        </div>
+      </div>
+      <div class="card specimen"><h3>Context Card</h3><p>答案里直接带下一步，不用再切页面。</p>
+        <div class="bubble bubble--ai" style="max-width:100%">我找到两件今天到期的事。
+          <div class="context-card"><span class="context-card__icon"><svg><use href="#i-list"/></svg></span><div><b>2 件待办</b><span>晚上 8 点打副本 · 给妈妈打电话</span></div><button class="context-card__action">查看</button></div>
+        </div>
+      </div>
+      <div class="card specimen"><h3>Action Confirm</h3><p>写操作先确认；结果是可撤销的，不是一句“已完成”。</p>
+        <div class="confirm"><div class="confirm__title">要把这条写进今晚的待办吗？</div><div class="confirm__text">“晚上 8 点打副本” · 今天 20:00</div><div class="confirm__actions"><button class="btn btn--primary">确认添加</button><button class="btn btn--ghost">先不要</button></div></div>
+      </div>
+      <div class="card specimen"><h3>Success / Undo</h3><p>成功要可见，破坏性操作给 4 秒撤销。</p>
+        <div class="toast"><svg width="14" height="14"><use href="#i-check"/></svg><span>已加入待办</span><button>撤销</button></div>
+        <div class="toast" style="margin-top:8px;background:var(--signal)"><svg width="14" height="14"><use href="#i-close"/></svg><span>已删除对话</span><button>撤销</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="screens">
+    <div class="eyebrow">06 / Screens</div><h2>三个入口，一个随时在场的助手</h2>
+    <p class="section__lead">底部不再是四个并列 Tab，而是 Today / Explore / Memory 三个目的地，中间留一个常驻的助手按钮；任何页面都能直接问。</p>
+    <div class="screens-wrap"><div class="screens">
+      <div><div class="phone"><div class="phone__screen"><div class="phone__island"></div>
+        <div class="phone__status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="phone__body">
+          <div class="mini-head"><div><h3>上午好，王先生</h3><p>12月7日 · 周日</p></div><div class="sp"></div><span class="mini-btn"><svg><use href="#i-sun"/></svg></span></div>
+          <div class="mini-card mini-card--accent">
+            <div class="presence-mini"><span class="presence-mini__orb"></span><div><b class="mini-title">AURA 在这里</b><div class="mini-sub">问我任何事，或让我帮你做。</div></div></div>
+            <div class="command" style="margin-top:8px;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22)"><span class="command__ph" style="color:rgba(255,255,255,.8)">今天穿什么？</span><span class="command__icon" style="background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.2);color:#fff"><svg><use href="#i-mic"/></svg></span></div>
+          </div>
+          <div class="chips"><button class="chip" style="font-size:7px;padding:5px 7px">整理今天</button><button class="chip" style="font-size:7px;padding:5px 7px">写周报</button><button class="chip" style="font-size:7px;padding:5px 7px">附近咖啡</button></div>
+          <div class="mini-card"><div class="mini-row"><span class="mini-sq"><svg><use href="#i-cloud"/></svg></span><div><b class="mini-title">上海 · 18°</b><div class="mini-sub">多云，傍晚有风</div></div><span class="mini-right">9° / 21°</span></div></div>
+          <div class="mini-card"><div class="mini-row"><span class="mini-sq"><svg><use href="#i-list"/></svg></span><div><b class="mini-title">今天 2 件待办</b><div class="mini-sub">晚上 8 点打副本</div></div><span class="mini-tag mini-tag--signal">到期</span></div><div class="mini-row"><span class="mini-sq"><svg><use href="#i-memory"/></svg></span><div><b class="mini-title">AURA 记得</b><div class="mini-sub">你喜欢靠窗的位置</div></div><span class="mini-tag">记忆</span></div></div>
+        </div>
+        <div class="dock"><span class="active"><svg><use href="#i-today"/></svg>Today</span><span><svg><use href="#i-explore"/></svg>Explore</span><button class="dock__ask" aria-label="叫出助手"></button><span><svg><use href="#i-memory"/></svg>Memory</span><span><svg><use href="#i-gear"/></svg>More</span></div>
+      </div></div><div class="phone__caption"><b>Today</b><span>01 / PRESENCE</span></div></div>
+
+      <div><div class="phone"><div class="phone__screen"><div class="phone__island"></div>
+        <div class="phone__status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="phone__body">
+          <div class="mini-head"><span class="mini-btn"><svg><use href="#i-chevron"/></svg></span><div><h3>AURA</h3><p>正在思考 · 已读 2 个上下文</p></div><div class="sp"></div><span class="mini-btn"><svg><use href="#i-more"/></svg></span></div>
+          <div class="chat-list">
+            <div class="chat-time">今天 9:40</div>
+            <div class="chat-bubble chat-bubble--user">今天适合跑步吗？</div>
+            <div class="chat-bubble chat-bubble--ai">适合。傍晚 18°，有风，慢跑 30 分钟就好。<div class="chat-card"><span class="mini-sq"><svg><use href="#i-cloud"/></svg></span><div><b>上海 · 傍晚</b><span>18° · 东风 2 级</span></div></div></div>
+            <div class="chat-bubble chat-bubble--ai" style="opacity:.55">正在检查今天的安排<span class="stream-caret"></span></div>
+            <div class="chat-bubble chat-bubble--user">顺便记一条待办</div>
+          </div>
+          <div class="composer-mini"><span class="mini-btn"><svg><use href="#i-plus"/></svg></span><span>说点什么…</span><span class="mini-btn senda"><svg><use href="#i-send"/></svg></span></div>
+        </div>
+        <div class="dock"><span><svg><use href="#i-today"/></svg>Today</span><span><svg><use href="#i-explore"/></svg>Explore</span><button class="dock__ask" aria-label="叫出助手"></button><span><svg><use href="#i-memory"/></svg>Memory</span><span><svg><use href="#i-gear"/></svg>More</span></div>
+      </div></div><div class="phone__caption"><b>Conversation</b><span>02 / STREAM</span></div></div>
+
+      <div><div class="phone"><div class="phone__screen voice-screen"><div class="phone__island"></div>
+        <div class="phone__status" style="color:#F3F0E9"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="phone__body">
+          <div class="mini-head" style="color:#F3F0E9"><span class="mini-btn" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#F3F0E9"><svg><use href="#i-chevron"/></svg></span><div><h3>AURA</h3><p style="color:rgba(243,240,233,.5)">实时对话</p></div><div class="sp"></div><span class="mini-btn" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#F3F0E9"><svg><use href="#i-more"/></svg></span></div>
+          <div class="voice-stage"><div class="voice-orb"></div><div class="voice-caption"><b>我在听…</b><span>“今天有什么安排？”</span></div></div>
+          <div class="voice-controls"><span class="mini-btn"><svg><use href="#i-mic"/></svg></span><span class="mini-btn"><svg><use href="#i-list"/></svg></span><span class="mini-btn end"><svg><use href="#i-close"/></svg></span></div>
+        </div>
+      </div></div><div class="phone__caption"><b>Voice</b><span>03 / TALK</span></div></div>
+
+      <div><div class="phone"><div class="phone__screen"><div class="phone__island"></div>
+        <div class="phone__status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="phone__body">
+          <div class="mini-head"><div><h3>Explore</h3><p>按你的兴趣挑过</p></div><div class="sp"></div><span class="mini-btn"><svg><use href="#i-spark"/></svg></span></div>
+          <div class="mini-card"><div class="mini-row"><span class="mini-sq"><svg><use href="#i-spark"/></svg></span><div><b class="mini-title">今天值得看</b><div class="mini-sub">AURA 从 6 个来源里选了 3 条</div></div></div></div>
+          <div class="explore-card"><b>《星之卡比：跃然世界》将于明年 3 月发售</b><span>机核 · 10 分钟前</span><button class="chip">问问 AURA</button></div>
+          <div class="explore-card"><b>Steam 周销量：赛博朋克 2077 登顶</b><span>机核 · 13 分钟前</span><button class="chip">看要点</button></div>
+          <div class="explore-card"><b>国产游戏出海，怎么被海外玩家看懂？</b><span>机核 · 14 小时前</span><button class="chip">总结</button></div>
+        </div>
+        <div class="dock"><span><svg><use href="#i-today"/></svg>Today</span><span class="active"><svg><use href="#i-explore"/></svg>Explore</span><button class="dock__ask" aria-label="叫出助手"></button><span><svg><use href="#i-memory"/></svg>Memory</span><span><svg><use href="#i-gear"/></svg>More</span></div>
+      </div></div><div class="phone__caption"><b>Explore</b><span>04 / CURATE</span></div></div>
+
+      <div><div class="phone"><div class="phone__screen"><div class="phone__island"></div>
+        <div class="phone__status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="phone__body">
+          <div class="mini-head"><div><h3>Memory</h3><p>AURA 记住的 8 件事</p></div><div class="sp"></div><span class="mini-btn"><svg><use href="#i-more"/></svg></span></div>
+          <div class="mini-card"><div class="mini-row"><span class="mini-sq"><svg><use href="#i-memory"/></svg></span><div><b class="mini-title">偏好</b><div class="mini-sub">靠窗的位置、少糖</div></div></div></div>
+          <div class="mini-card"><div class="memory-row"><span class="mini-sq"><svg><use href="#i-memory"/></svg></span><div><b class="mini-title">王先生</b><div class="mini-sub">称呼</div></div><span>编辑</span></div><div class="memory-row"><span class="mini-sq"><svg><use href="#i-memory"/></svg></span><div><b class="mini-title">上海</b><div class="mini-sub">常驻城市</div></div><span>编辑</span></div><div class="memory-row"><span class="mini-sq"><svg><use href="#i-memory"/></svg></span><div><b class="mini-title">晚上 8 点</b><div class="mini-sub">游戏时间</div></div><span>编辑</span></div><div class="memory-row"><span class="mini-sq"><svg><use href="#i-memory"/></svg></span><div><b class="mini-title">不喜欢电话</b><div class="mini-sub">沟通偏好</div></div><span>编辑</span></div></div>
+          <div class="mini-card"><div class="mini-row"><span class="mini-sq"><svg><use href="#i-close"/></svg></span><div><b class="mini-title">隐私</b><div class="mini-sub">记忆只在本机，可随时清空</div></div><span class="mini-right">管理</span></div></div>
+        </div>
+        <div class="dock"><span><svg><use href="#i-today"/></svg>Today</span><span><svg><use href="#i-explore"/></svg>Explore</span><button class="dock__ask" aria-label="叫出助手"></button><span class="active"><svg><use href="#i-memory"/></svg>Memory</span><span><svg><use href="#i-gear"/></svg>More</span></div>
+      </div></div><div class="phone__caption"><b>Memory</b><span>05 / REMEMBER</span></div></div>
+    </div></div>
+  </section>
+
+  <section class="section" id="flows">
+    <div class="eyebrow">07 / Flows</div><h2>交互脚本</h2>
+    <p class="section__lead">把“AI 在工作”拆成看得见的步骤，用户就不需要猜。三条主流程覆盖问、说、做。</p>
+    <div class="flows">
+      <div class="flow"><h3>Ask → Stream → Act</h3><p>文字提问到执行。</p><ol><li>输入或点建议 chip</li><li>助手先回一句话，再流式补全</li><li>工具步骤逐项打勾</li><li>上下文卡给出下一步</li><li>写操作弹确认，成功给撤销</li></ol></div>
+      <div class="flow"><h3>Voice → Interrupt</h3><p>全屏语音，随时打断。</p><ol><li>点常驻助手按钮进入</li><li>波形跟随音量，字幕实时</li><li>用户开口即打断 TTS</li><li>字幕保留，可点重试</li><li>结束回到原页面，不丢上下文</li></ol></div>
+      <div class="flow"><h3>Proactive → Confirm</h3><p>助手主动但不越界。</p><ol><li>在 Today 推荐一个动作</li><li>说明依据（时间/位置/记忆）</li><li>用户点“帮我做”才执行</li><li>执行前确认写操作</li><li>结果卡可撤销</li></ol></div>
+    </div>
+  </section>
+
+  <section class="section" id="rules">
+    <div class="eyebrow">08 / Rules</div><h2>Do / Don't</h2>
+    <p class="section__lead">AI 助手的界面容易过度承诺。这套规则用来保证“在场感”不会变成噪音。</p>
+    <div class="rules">
+      <div class="rules-col rules-col--do"><h3>这样做</h3><ul><li>先给可见反应，再给结果；状态词与颜色同时出现。</li><li>一个屏幕只让一个元素持续动；呼吸、波形、流式文字三选一。</li><li>把工具步骤摊开；失败也留在原地，给重试。</li><li>写操作确认，成功可撤销，记忆可删除。</li><li>任何页面都能叫出助手，不强制跳转。</li><li>44pt 热区，Dynamic Type，Reduce Motion。</li></ul></div>
+      <div class="rules-col rules-col--dont"><h3>不要这样</h3><ul><li>用紫色渐变和“AI 光效”堆满整屏。</li><li>只转圈不给状态，或 10 秒后才出第一个字。</li><li>把工具调用藏起来，假装 AI 无所不能。</li><li>自动执行写操作，或用颜色单独表达风险。</li><li>每个页面都放一个会动的助手，抢内容注意力。</li><li>把聊天做成唯一入口，其他页面失去助手的在场。</li></ul></div>
+    </div>
+  </section>
+
+  <section class="section" id="checklist">
+    <div class="eyebrow">09 / Checklist</div><h2>交付前自检</h2>
+    <p class="section__lead">视觉板只是方向；落到 App 前，按这张表逐项检查。</p>
+    <div class="checklist">
+      <label><input type="checkbox" checked>正文/次要文字对比度 ≥ 4.5:1</label>
+      <label><input type="checkbox" checked>状态不只用颜色表达</label>
+      <label><input type="checkbox" checked>所有触控目标 ≥ 44pt</label>
+      <label><input type="checkbox" checked>流式回答 1 秒内出现第一段</label>
+      <label><input type="checkbox" checked>工具步骤可见，失败可重试</label>
+      <label><input type="checkbox" checked>写操作确认、成功可撤销</label>
+      <label><input type="checkbox" checked>记忆可查看、可删除</label>
+      <label><input type="checkbox" checked>Reduce Motion 下停止呼吸/波形</label>
+      <label><input type="checkbox" checked>最大 Dynamic Type 不破版</label>
+      <label><input type="checkbox" checked>键盘弹起时输入条可见</label>
+      <label><input type="checkbox" checked>VoiceOver 能读到状态与图标按钮</label>
+      <label><input type="checkbox" checked>任何页面都能叫出助手</label>
+    </div>
+  </section>
+</main>
+<footer><span>AURA · Visual AI Assistant · UI/UX Study · 2026.12</span><span>Paper / Ink / Cobalt / Signal</span></footer>
+
+<script>
+(function(){
+  const root=document.documentElement;
+  const toggle=document.getElementById('themeToggle');
+  const stored=localStorage.getItem('aura-design-theme');
+  if(stored==='dark'){root.dataset.theme='dark';toggle.setAttribute('aria-pressed','true');}
+  toggle.addEventListener('click',function(){
+    const dark=root.dataset.theme!=='dark';
+    root.dataset.theme=dark?'dark':'light';
+    toggle.setAttribute('aria-pressed',String(dark));
+    localStorage.setItem('aura-design-theme',dark?'dark':'light');
+  });
+
+  const stage=document.getElementById('heroStage');
+  const stageState=document.getElementById('stageState');
+  const stateText={idle:'我在听',listening:'正在聆听…',thinking:'正在思考…',acting:'正在执行…',speaking:'正在说…'};
+  function setState(state){
+    stage.dataset.state=state;
+    stageState.textContent=stateText[state]||state;
+    document.querySelectorAll('.state-card').forEach(function(card){
+      card.classList.toggle('is-active',card.dataset.state===state);
+    });
+  }
+  document.querySelectorAll('[data-state-btn]').forEach(function(btn){
+    btn.addEventListener('click',function(){setState(btn.dataset.stateBtn);});
+  });
+  document.querySelectorAll('.state-card').forEach(function(card){
+    card.addEventListener('click',function(){setState(card.dataset.state);});
+  });
+
+  const chipRow=document.getElementById('chipRow');
+  chipRow.addEventListener('click',function(event){
+    const chip=event.target.closest('.chip'); if(!chip)return;
+    chipRow.querySelectorAll('.chip').forEach(function(item){item.classList.toggle('is-active',item===chip);});
+  });
+})();
+</script>
+</body>
+</html>

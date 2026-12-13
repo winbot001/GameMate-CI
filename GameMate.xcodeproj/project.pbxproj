@@ -1,0 +1,721 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AB0000000000000000000171 /* GameMateWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000103 /* GameMateWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		AB0000000000000000000172 /* GameMateShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000104 /* GameMateShareExtension.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AB0000000000000000000170 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AB0000000000000000000171 /* GameMateWidgets.appex in Embed Foundation Extensions */,
+				AB0000000000000000000172 /* GameMateShareExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		AB0000000000000000000004 /* GameMate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GameMate.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AB0000000000000000000061 /* GameMateTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GameMateTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AB0000000000000000000103 /* GameMateWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GameMateWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AB0000000000000000000104 /* GameMateShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GameMateShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		AB0000000000000000000063 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AB0000000000000000000005 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AB0000000000000000000020;
+			remoteInfo = GameMate;
+		};
+		AB0000000000000000000161 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AB0000000000000000000005 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AB0000000000000000000110;
+			remoteInfo = GameMateWidgets;
+		};
+		AB0000000000000000000162 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AB0000000000000000000005 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AB0000000000000000000120;
+			remoteInfo = GameMateShareExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		AB0000000000000000000064 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AB0000000000000000000020 /* GameMate */;
+			targetProxy = AB0000000000000000000063 /* PBXContainerItemProxy */;
+		};
+		AB0000000000000000000160 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AB0000000000000000000110 /* GameMateWidgets */;
+			targetProxy = AB0000000000000000000161 /* PBXContainerItemProxy */;
+		};
+		AB0000000000000000000163 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AB0000000000000000000120 /* GameMateShareExtension */;
+			targetProxy = AB0000000000000000000162 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		/* Phase 3 (feat/phase3-rag-inbox): 下述同步根目录里的新增文件由 Xcode 自动收录，
+		   本工程不存在逐个文件的 PBXBuildFile / PBXFileReference 条目，object id 也无需新增
+		   （严格复核结论：无重复、无悬空）。包含：
+		     GameMate/Services/Knowledge/*.swift -> GameMate(App) target
+		     GameMate/Services/Briefing/*.swift  -> GameMate(App) target
+		     GameMate/Views/Knowledge/*.swift    -> GameMate(App) target
+		     GameMate/Views/Briefing/*.swift     -> GameMate(App) target
+		     GameMateTests/*Tests.swift          -> GameMateTests target
+		   Support/Info.plist 只通过 INFOPLIST_FILE 构建设置引用，不属于任何同步目录。 */
+		AB0000000000000000000001 /* GameMate */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GameMate;
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000062 /* GameMateTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GameMateTests;
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000101 /* GameMateShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				AB0000000000000000000200 /* Exceptions for "GameMateShared" folder in "GameMateShareExtension" target */,
+			);
+			path = GameMateShared;
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000102 /* GameMateWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GameMateWidgets;
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000105 /* GameMateShareExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GameMateShareExtension;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		AB0000000000000000000200 /* Exceptions for "GameMateShared" folder in "GameMateShareExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				CompleteOneThingIntent.swift,
+				FocusLiveActivityState.swift,
+				GameMateFocusAttributes.swift,
+				HabitIntentLogic.swift,
+				WidgetPalette.swift,
+				WidgetPresenceCopy.swift,
+				WidgetSnapshot.swift,
+				WidgetSnapshotStore.swift,
+			);
+			target = AB0000000000000000000120 /* GameMateShareExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AB0000000000000000000010 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000066 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000112 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000122 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AB0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				AB0000000000000000000001 /* GameMate */,
+				AB0000000000000000000101 /* GameMateShared */,
+				AB0000000000000000000102 /* GameMateWidgets */,
+				AB0000000000000000000105 /* GameMateShareExtension */,
+				AB0000000000000000000062 /* GameMateTests */,
+				AB0000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AB0000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AB0000000000000000000004 /* GameMate.app */,
+				AB0000000000000000000103 /* GameMateWidgets.appex */,
+				AB0000000000000000000104 /* GameMateShareExtension.appex */,
+				AB0000000000000000000061 /* GameMateTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AB0000000000000000000020 /* GameMate */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB0000000000000000000030 /* Build configuration list for PBXNativeTarget "GameMate" */;
+			buildPhases = (
+				AB0000000000000000000011 /* Sources */,
+				AB0000000000000000000010 /* Frameworks */,
+				AB0000000000000000000012 /* Resources */,
+				AB0000000000000000000170 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AB0000000000000000000160 /* PBXTargetDependency */,
+				AB0000000000000000000163 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				AB0000000000000000000001 /* GameMate */,
+				AB0000000000000000000101 /* GameMateShared */,
+			);
+			name = GameMate;
+			productName = GameMate;
+			productReference = AB0000000000000000000004 /* GameMate.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AB0000000000000000000060 /* GameMateTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB0000000000000000000070 /* Build configuration list for PBXNativeTarget "GameMateTests" */;
+			buildPhases = (
+				AB0000000000000000000065 /* Sources */,
+				AB0000000000000000000066 /* Frameworks */,
+				AB0000000000000000000067 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AB0000000000000000000064 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				AB0000000000000000000062 /* GameMateTests */,
+			);
+			name = GameMateTests;
+			productName = GameMateTests;
+			productReference = AB0000000000000000000061 /* GameMateTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AB0000000000000000000110 /* GameMateWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB0000000000000000000130 /* Build configuration list for PBXNativeTarget "GameMateWidgets" */;
+			buildPhases = (
+				AB0000000000000000000111 /* Sources */,
+				AB0000000000000000000112 /* Frameworks */,
+				AB0000000000000000000113 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AB0000000000000000000102 /* GameMateWidgets */,
+				AB0000000000000000000101 /* GameMateShared */,
+			);
+			name = GameMateWidgets;
+			productName = GameMateWidgets;
+			productReference = AB0000000000000000000103 /* GameMateWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		AB0000000000000000000120 /* GameMateShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AB0000000000000000000140 /* Build configuration list for PBXNativeTarget "GameMateShareExtension" */;
+			buildPhases = (
+				AB0000000000000000000121 /* Sources */,
+				AB0000000000000000000122 /* Frameworks */,
+				AB0000000000000000000123 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AB0000000000000000000105 /* GameMateShareExtension */,
+				AB0000000000000000000101 /* GameMateShared */,
+			);
+			name = GameMateShareExtension;
+			productName = GameMateShareExtension;
+			productReference = AB0000000000000000000104 /* GameMateShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AB0000000000000000000005 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					AB0000000000000000000020 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					AB0000000000000000000110 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					AB0000000000000000000120 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = AB0000000000000000000031 /* Build configuration list for PBXProject "GameMate" */;
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = AB0000000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AB0000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AB0000000000000000000020 /* GameMate */,
+				AB0000000000000000000110 /* GameMateWidgets */,
+				AB0000000000000000000120 /* GameMateShareExtension */,
+				AB0000000000000000000060 /* GameMateTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AB0000000000000000000012 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000067 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000113 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000123 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AB0000000000000000000011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000065 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000111 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000000000000000000121 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AB0000000000000000000040 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AB0000000000000000000041 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AB0000000000000000000050 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Support/GameMate.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Support/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "鲸";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "需要读取音乐资料库，才能播放手机里已下载的歌曲。";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "用于把带截止时间的待办写入系统日历。";
+				INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription = "用于把带截止时间的待办写入系统日历。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "用于获取当前所在地的天气。";
+				INFOPLIST_KEY_NSMotionUsageDescription = "用于识别步行、跑步、骑行等运动状态，并在「足迹」里展示今日活动与久坐提醒。数据只保存在本机。";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用于语音输入，把你说的话转成文字发给助手。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "用于拍一张照片发给「鲸」，或识别图中的文字。照片只在本机处理，不会自动上传。";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "用于从相册选一张图片发给「鲸」，或识别图中的文字。只读取你主动选中的那张图。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用于把语音转换成文字。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.gamemate;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AB0000000000000000000051 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Support/GameMate.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Support/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "鲸";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "需要读取音乐资料库，才能播放手机里已下载的歌曲。";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "用于把带截止时间的待办写入系统日历。";
+				INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription = "用于把带截止时间的待办写入系统日历。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "用于获取当前所在地的天气。";
+				INFOPLIST_KEY_NSMotionUsageDescription = "用于识别步行、跑步、骑行等运动状态，并在「足迹」里展示今日活动与久坐提醒。数据只保存在本机。";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用于语音输入，把你说的话转成文字发给助手。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "用于拍一张照片发给「鲸」，或识别图中的文字。照片只在本机处理，不会自动上传。";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "用于从相册选一张图片发给「鲸」，或识别图中的文字。只读取你主动选中的那张图。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用于把语音转换成文字。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.gamemate;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AB0000000000000000000150 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Support/GameMateWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Support/GameMateWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "鲸小组件";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.gamemate.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "GAMEMATE_WIDGET_EXTENSION $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AB0000000000000000000151 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Support/GameMateWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Support/GameMateWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "鲸小组件";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.gamemate.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "GAMEMATE_WIDGET_EXTENSION $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AB0000000000000000000155 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Support/GameMateShareExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Support/GameMateShareExtension-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "分享给鲸";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.gamemate.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "GAMEMATE_SHARE_EXTENSION $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AB0000000000000000000156 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Support/GameMateShareExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Support/GameMateShareExtension-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "分享给鲸";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.gamemate.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "GAMEMATE_SHARE_EXTENSION $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AB0000000000000000000071 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.gamemate.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GameMate.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GameMate";
+			};
+			name = Debug;
+		};
+		AB0000000000000000000072 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.gamemate.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GameMate.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GameMate";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AB0000000000000000000030 /* Build configuration list for PBXNativeTarget "GameMate" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB0000000000000000000050 /* Debug */,
+				AB0000000000000000000051 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AB0000000000000000000031 /* Build configuration list for PBXProject "GameMate" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB0000000000000000000040 /* Debug */,
+				AB0000000000000000000041 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AB0000000000000000000070 /* Build configuration list for PBXNativeTarget "GameMateTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB0000000000000000000071 /* Debug */,
+				AB0000000000000000000072 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AB0000000000000000000130 /* Build configuration list for PBXNativeTarget "GameMateWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB0000000000000000000150 /* Debug */,
+				AB0000000000000000000151 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AB0000000000000000000140 /* Build configuration list for PBXNativeTarget "GameMateShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AB0000000000000000000155 /* Debug */,
+				AB0000000000000000000156 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AB0000000000000000000005 /* Project object */;
+}

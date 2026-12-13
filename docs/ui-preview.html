@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鲸 · 区块样式方案（预览）</title>
+<style>
+  :root {
+    --accent: #007AFF;
+    --accent-alt: #179A91;
+    --bg: #F2F2F7;
+    --card: #FFFFFF;
+    --card-high: #F2F2F7;
+    --text: #000000;
+    --secondary: rgba(60,60,67,0.6);
+    --tertiary: rgba(60,60,67,0.3);
+    --separator: rgba(60,60,67,0.18);
+    --track: rgba(120,120,128,0.20);
+    --knob: #FFFFFF;
+    --up: #D93A33;
+    --down: #17994F;
+    --r-card: 24px;
+    --r-group: 16px;
+    --r-thumb: 10px;
+  }
+  html[data-theme="dark"] {
+    --bg: #000000;
+    --card: #1C1C1E;
+    --card-high: #2C2C2E;
+    --text: #FFFFFF;
+    --secondary: rgba(235,235,245,0.60);
+    --tertiary: rgba(235,235,245,0.32);
+    --separator: rgba(84,84,88,0.55);
+    --track: rgba(118,118,128,0.28);
+    --knob: #636366;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 32px 64px;
+    background: #DFE3EA;
+    color: #111;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  html[data-theme="dark"] body { background: #0B0D12; color: #F5F5F7; }
+  header.page { max-width: 1180px; margin: 0 auto 28px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  header.page h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.02em; }
+  header.page p { margin: 0; font-size: 14px; opacity: 0.62; max-width: 620px; line-height: 1.6; }
+  .switch { display: flex; gap: 6px; background: rgba(120,120,128,0.18); padding: 4px; border-radius: 999px; flex: none; }
+  .switch button {
+    border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px;
+    padding: 7px 16px; border-radius: 999px; cursor: pointer; opacity: 0.7;
+  }
+  .switch button[aria-pressed="true"] { background: var(--card); opacity: 1; box-shadow: 0 1px 3px rgba(0,0,0,0.14); }
+  .stage { max-width: 1180px; margin: 0 auto; display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .phone-wrap { width: 390px; flex: none; }
+  .phone-wrap > .caption { font-size: 12px; opacity: 0.55; margin: 10px 4px 0; letter-spacing: 0.02em; }
+
+  .phone {
+    width: 390px; border-radius: 44px; padding: 10px;
+    background: #0A0A0C; box-shadow: 0 24px 60px rgba(10,20,40,0.28), 0 2px 6px rgba(10,20,40,0.2);
+  }
+  .screen {
+    position: relative; border-radius: 36px; overflow: hidden;
+    background: var(--bg); color: var(--text); min-height: 760px; padding-bottom: 104px;
+  }
+  .statusbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 28px 4px; font-size: 14px; font-weight: 600; color: var(--text);
+  }
+  .statusbar .right { display: flex; gap: 5px; align-items: center; }
+  .dot { width: 15px; height: 10px; border: 1.4px solid currentColor; border-radius: 3px; opacity: 0.9; }
+
+  /* 1. 页面头 */
+  .page-header { padding: 6px 20px 14px; }
+  .page-header .title { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+  .page-header .sub { font-size: 13px; color: var(--secondary); margin-top: 2px; }
+
+  /* 一级：chip 横滑 */
+  .chip-row { display: flex; gap: 6px; overflow-x: auto; padding: 0 20px 14px; scrollbar-width: none; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; font-size: 15px; font-weight: 500; padding: 8px 13px; border-radius: 999px;
+    background: var(--card); color: var(--text); white-space: nowrap;
+  }
+  html[data-theme="dark"] .chip { background: var(--card-high); }
+  .chip.on { background: var(--accent); color: #fff; }
+
+  /* 二级：系统 segmented */
+  .segmented-row { padding: 0 20px 16px; }
+  .segmented {
+    display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--track);
+  }
+  .segmented span {
+    flex: 1; text-align: center; font-size: 14px; font-weight: 590; padding: 6px 0; border-radius: 8px;
+    color: var(--text); opacity: 0.66;
+  }
+  .segmented span.on { background: var(--knob); opacity: 1; box-shadow: 0 1px 3px rgba(0,0,0,0.16); }
+
+  /* 2. 区块 */
+  .section { padding: 0 20px; margin-bottom: 22px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 9px; }
+  .section-head h2 { font-size: 17px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
+  .section-head .action { font-size: 13px; color: var(--accent); font-weight: 500; }
+  .section-head .note { font-size: 12px; color: var(--tertiary); }
+
+  /* 成组列表 */
+  .group { background: var(--card); border-radius: var(--r-group); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; min-height: 44px; }
+  .row + .row { box-shadow: inset 0 1px 0 var(--separator); }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .name { font-size: 17px; font-weight: 500; }
+  .row .meta { font-size: 13px; color: var(--secondary); margin-top: 2px; }
+  .row .value { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .row .hint { font-size: 13px; color: var(--tertiary); }
+  .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--secondary); }
+
+  /* 瓦片 */
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tile { background: var(--card); border-radius: var(--r-group); padding: 12px 13px; }
+  .tile .label { font-size: 12px; color: var(--secondary); }
+  .tile .num { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 3px; letter-spacing: -0.02em; }
+  .tile .pct { font-size: 12px; font-weight: 550; margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+  /* 独立卡片 */
+  .card { background: var(--card); border-radius: var(--r-card); padding: 14px; margin-bottom: 10px; }
+  .card .top { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--secondary); }
+  .tag { font-size: 12px; font-weight: 500; color: var(--accent-alt); }
+  .card h3 { font-size: 17px; font-weight: 600; line-height: 1.35; margin: 7px 0 0; letter-spacing: -0.01em; }
+  .card p { font-size: 13px; color: var(--secondary); line-height: 1.5; margin: 5px 0 0; }
+  .thumb { width: 64px; height: 64px; border-radius: var(--r-thumb); background: linear-gradient(140deg, #2b3a55, #4a6a8a); flex: none; }
+  .card .body { display: flex; gap: 12px; }
+  .card .body .text { flex: 1; min-width: 0; }
+
+  /* 搜索行 */
+  .searchrow { display: flex; gap: 8px; padding: 0 20px; margin-bottom: 8px; }
+  .mic {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--card); flex: none;
+    display: grid; place-items: center; color: var(--accent);
+  }
+  html[data-theme="dark"] .mic { background: var(--card-high); }
+  .field {
+    flex: 1; height: 40px; border-radius: 12px; background: var(--card); display: flex; align-items: center;
+    padding: 0 13px; font-size: 15px; color: var(--tertiary);
+  }
+  html[data-theme="dark"] .field { background: var(--card-high); }
+  .addbtn { height: 40px; padding: 0 18px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; display: grid; place-items: center; }
+
+  /* tab bar */
+  .tabbar {
+    position: absolute; left: 16px; right: 16px; bottom: 18px; height: 56px; border-radius: 28px;
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+    backdrop-filter: blur(18px); display: flex; align-items: center; justify-content: space-around;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  }
+  .tab { display: grid; place-items: center; gap: 3px; font-size: 10px; color: var(--secondary); }
+  .tab.on { color: var(--accent); font-weight: 600; }
+  .tab svg { width: 22px; height: 22px; }
+
+  /* 规则面板 */
+  .rules { flex: 1; min-width: 300px; }
+  .rules h2 { font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.5; margin: 0 0 14px; font-weight: 650; }
+  .rule { display: flex; gap: 12px; padding: 13px 0; border-top: 1px solid rgba(120,120,128,0.25); }
+  .rule:first-of-type { border-top: 0; }
+  .rule .n {
+    width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--accent); color: #fff;
+    font-size: 12px; font-weight: 700; display: grid; place-items: center; margin-top: 1px;
+  }
+  .rule b { display: block; font-size: 14px; margin-bottom: 3px; }
+  .rule span { font-size: 13px; line-height: 1.55; opacity: 0.68; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+
+<header class="page">
+  <div>
+    <h1>区块样式方案 · 预览</h1>
+    <p>左边是股市页、右边是发现页，都按新规则画。重点看三件事：卡片不再千篇一律、一级 chip 与二级 segmented 分得开、分隔线只出现在成组列表里。</p>
+  </div>
+  <div class="switch" role="group" aria-label="外观">
+    <button id="btn-light" aria-pressed="true">浅色</button>
+    <button id="btn-dark" aria-pressed="false">深色</button>
+  </div>
+</header>
+
+<div class="stage">
+
+  <!-- 股市 -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span class="right"><span>●●●</span><span class="dot"></span></span></div>
+
+        <div class="page-header">
+          <div class="title">发现</div>
+          <div class="sub">资讯、榜单、热搜和行情</div>
+        </div>
+
+        <div class="chip-row">
+          <span class="chip">游戏</span>
+          <span class="chip">AI科技</span>
+          <span class="chip">微博</span>
+          <span class="chip">知乎</span>
+          <span class="chip on">股市</span>
+        </div>
+
+        <div class="segmented-row">
+          <div class="segmented"><span class="on">行情</span><span>财经新闻</span></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h2>大盘</h2><span class="note">刚刚</span></div>
+          <div class="tiles">
+            <div class="tile"><div class="label">上证指数</div><div class="num up">3607.71</div><div class="pct up">+3.76%</div></div>
+            <div class="tile"><div class="label">深证成指</div><div class="num up">10813.97</div><div class="pct up">+7.24%</div></div>
+            <div class="tile"><div class="label">创业板指</div><div class="num up">2444.24</div><div class="pct up">+11.62%</div></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h2>板块</h2><span class="action">全部</span></div>
+          <div class="group">
+            <div class="row"><span class="grow"><div class="name" style="font-size:16px">次新股</div></span><span class="hint">领涨 腾信精密</span><span class="value up">+15.40%</span></div>
+            <div class="row"><span class="grow"><div class="name" style="font-size:16px">电子信息</div></span><span class="hint">领涨 旋极信息</span><span class="value up">+9.85%</span></div>
+            <div class="row"><span class="grow"><div class="name" style="font-size:16px">电子器件</div></span><span class="hint">领涨 苏大维格</span><span class="value up">+9.79%</span></div>
+            <div class="row"><span class="grow"><div class="name" style="font-size:16px">机械行业</div></span><span class="hint">领涨 中际旭创</span><span class="value up">+9.23%</span></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h2>自选股</h2><span class="action">编辑</span></div>
+          <div class="group">
+            <div class="row">
+              <span class="grow"><div class="name">贵州茅台</div><div class="meta">SH600519</div></span>
+              <span class="value up">1472.72</span>
+              <span class="value up" style="font-size:15px;width:64px;text-align:right">+1.24%</span>
+            </div>
+            <div class="row">
+              <span class="grow"><div class="name">宁德时代</div><div class="meta">SZ300750</div></span>
+              <span class="value down">263.10</span>
+              <span class="value down" style="font-size:15px;width:64px;text-align:right">-0.86%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="searchrow">
+          <div class="mic">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>
+            </svg>
+          </div>
+          <div class="field">搜名字或代码</div>
+          <div class="addbtn">添加</div>
+        </div>
+
+        <div class="tabbar">
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 10.6 12 4l8 6.6V19a1.4 1.4 0 0 1-1.4 1.4h-3.9v-5.2H9.3v5.2H5.4A1.4 1.4 0 0 1 4 19z"/></svg>
+            首页
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>
+            记事
+          </div>
+          <div class="tab on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>
+            发现
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h8A2.5 2.5 0 0 1 17 6.5v4A2.5 2.5 0 0 1 14.5 13H10l-3.5 3v-3H6.5A2.5 2.5 0 0 1 4 10.5z"/><path d="M17 9.5h.5A2.5 2.5 0 0 1 20 12v3.5A2.5 2.5 0 0 1 17.5 18H16v2.5L13 18h-2"/></svg>
+            助手
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">股市页 · 瓦片 → 成组列表 → 搜索行</div>
+  </div>
+
+  <!-- 发现 -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span class="right"><span>●●●</span><span class="dot"></span></span></div>
+
+        <div class="page-header">
+          <div class="title">发现</div>
+          <div class="sub">资讯、榜单、热搜和行情</div>
+        </div>
+
+        <div class="chip-row">
+          <span class="chip">游戏</span>
+          <span class="chip on">AI科技</span>
+          <span class="chip">微博</span>
+          <span class="chip">知乎</span>
+          <span class="chip">股市</span>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h2>最新</h2><span class="note">更新于 2 分钟前</span></div>
+
+          <div class="card">
+            <div class="body">
+              <div class="text">
+                <div class="top"><span class="tag">量子位</span><span>38 分钟前</span></div>
+                <h3>国产开源模型发布新一代推理版本，长文本能力大幅提升</h3>
+                <p>新版本在数学与代码基准上明显进步，同时把上下文窗口扩到……</p>
+              </div>
+              <div class="thumb"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="body">
+              <div class="text">
+                <div class="top"><span class="tag">量子位</span><span>53 分钟前</span></div>
+                <h3>具身智能公司完成新一轮融资，量产机器人进入工厂测试</h3>
+                <p>本轮资金将用于灵巧手和运动控制，首批设备已在汽车产线……</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="body">
+              <div class="text">
+                <div class="top"><span class="tag">量子位</span><span>1 小时前</span></div>
+                <h3>AI 编程工具新增多文件重构，能读懂整个仓库的调用关系</h3>
+                <p>团队称新能力先在大型单体仓库里验证，接下来会开放给……</p>
+              </div>
+              <div class="thumb" style="background:linear-gradient(140deg,#3a2b55,#6a4a8a)"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabbar">
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 10.6 12 4l8 6.6V19a1.4 1.4 0 0 1-1.4 1.4h-3.9v-5.2H9.3v5.2H5.4A1.4 1.4 0 0 1 4 19z"/></svg>
+            首页
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>
+            记事
+          </div>
+          <div class="tab on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>
+            发现
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h8A2.5 2.5 0 0 1 17 6.5v4A2.5 2.5 0 0 1 14.5 13H10l-3.5 3v-3H6.5A2.5 2.5 0 0 1 4 10.5z"/><path d="M17 9.5h.5A2.5 2.5 0 0 1 20 12v3.5A2.5 2.5 0 0 1 17.5 18H16v2.5L13 18h-2"/></svg>
+            助手
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">发现页 · 独立卡片，卡片之间靠间距不画线</div>
+  </div>
+
+  <!-- 规则 -->
+  <div class="rules">
+    <h2>五条规则</h2>
+
+    <div class="rule">
+      <div class="n">1</div>
+      <div>
+        <b>页面头统一</b>
+        <span>34pt 大标题 + 13pt 副标题，右侧留圆形动作位。首页、发现、记事都用同一个。</span>
+      </div>
+    </div>
+
+    <div class="rule">
+      <div class="n">2</div>
+      <div>
+        <b>一级 chip、二级 segmented</b>
+        <span>来源切换是横滑胶囊；页内分支（行情/财经新闻、资讯/畅销/Steam）用系统分段控件。两行不再长得一样。</span>
+      </div>
+    </div>
+
+    <div class="rule">
+      <div class="n">3</div>
+      <div>
+        <b>区块只有两种内容形态</b>
+        <span>成组列表（行 + 分隔线，一个容器）用于榜单、板块、自选、待办；独立卡片用于一条大内容。不再每条都用卡片。</span>
+      </div>
+    </div>
+
+    <div class="rule">
+      <div class="n">4</div>
+      <div>
+        <b>分隔线只在成组列表里</b>
+        <span>卡片之间靠 10pt 间距分开，不描边不画线；成组列表内部才用内嵌 1px 分隔线，左边留 16pt 缩进。</span>
+      </div>
+    </div>
+
+    <div class="rule">
+      <div class="n">5</div>
+      <div>
+        <b>两档圆角、三档字号</b>
+        <span>大卡 24、行容器 16；区块标题 17 半粗（现在是 14），正文 17，元信息 13。数字统一等宽，涨跌红绿不抢标题。</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const root = document.documentElement;
+  const light = document.getElementById('btn-light');
+  const dark = document.getElementById('btn-dark');
+  function setTheme(mode) {
+    root.dataset.theme = mode;
+    light.setAttribute('aria-pressed', mode === 'light');
+    dark.setAttribute('aria-pressed', mode === 'dark');
+  }
+  light.addEventListener('click', () => setTheme('light'));
+  dark.addEventListener('click', () => setTheme('dark'));
+  if (window.matchMedia('(prefers-color-scheme: dark)').matches) setTheme('dark');
+</script>
+</body>
+</html>

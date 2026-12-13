@@ -1,0 +1,290 @@
+name: Theme CI
+
+on:
+  push:
+    branches:
+      - winbot001/gamemate-tundra-theme
+      - winbot001/gamemate-habit-p0
+      - winbot001/gamemate-habit-p1
+      - winbot001/gamemate-habit-p2a
+      - refactor/tundra-theme
+      - refactor/habit-p0
+      - refactor/habit-p1
+  # 私有仓库 GitHub Actions 账单受限，PR 验证统一走 Codemagic `ios-ipa`；
+  # 需要时可手动 workflow_dispatch 跑这套截图 CI。
+  workflow_dispatch:
+
+concurrency:
+  group: theme-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-snapshots:
+    name: Build · Test · Simulator snapshots
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 显示 Xcode 版本
+        run: xcodebuild -version
+
+      # 模拟器镜像里装哪几台 iPhone 不固定，运行时挑：优先 iPhone，没有才退回 iPad。
+      #
+      # 但要避开 iOS 18.5：22F77 那个运行时把 libswiftWebKit.dylib 只放在
+      # RuntimeRoot/System/Cryptexes/OS/usr/lib/swift/ 下，标准路径和 dyld 共享缓存里都没有，
+      # 于是带 `import WebKit` 的测试宿主一启动就 dyld 崩。iOS 18.6 与 26.x 的运行时
+      # 都把它放回标准路径了，所以优先挑 iOS 18.6（同大版本，Xcode 16.4 完整支持）。
+      - name: 选择模拟器
+        id: simulator
+        run: |
+          set -e
+          DEVICE_ID=$(xcrun simctl list devices available | awk '
+            /^-- iOS 18\.6 --/ { want = 1; next }
+            /^-- /             { want = 0 }
+            want && /iPhone/   { print; exit }' \
+            | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          if [ -n "$DEVICE_ID" ]; then
+            echo "选中 iOS 18.6 的 iPhone（标准路径带 libswiftWebKit.dylib）"
+          else
+            echo "没有 iOS 18.6 的 iPhone，回退到第一台可用 iPhone"
+            DEVICE_ID=$(xcrun simctl list devices available | grep -E "^ +iPhone" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          fi
+          if [ -z "$DEVICE_ID" ]; then
+            DEVICE_ID=$(xcrun simctl list devices available | grep -E "^ +iPad" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          fi
+          if [ -z "$DEVICE_ID" ]; then
+            echo "没有可用的 iOS 模拟器："
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "使用模拟器 $DEVICE_ID"
+          echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+
+      - name: 构建模拟器包
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project GameMate.xcodeproj \
+            -scheme GameMate \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: 单元测试
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project GameMate.xcodeproj \
+            -scheme GameMate \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: 四屏 × 明暗截图
+        run: |
+          set -e
+          DEVICE_ID="${{ steps.simulator.outputs.device_id }}"
+          echo "截图模拟器: $DEVICE_ID"
+
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl install "$DEVICE_ID" build/Build/Products/Debug-iphonesimulator/GameMate.app
+
+          mkdir -p DesignSnapshots/tundra
+
+          # 首次启动预热，避免第一张拍到白色启动屏
+          xcrun simctl launch "$DEVICE_ID" com.example.gamemate -startTab home -appearance light >/dev/null || true
+          sleep 25
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+
+          shot() {   # $1 = 启动参数, $2 = 文件名（不含后缀）
+            xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+            xcrun simctl launch "$DEVICE_ID" com.example.gamemate $1 >/dev/null
+            sleep 20
+            xcrun simctl io "$DEVICE_ID" screenshot "DesignSnapshots/tundra/$2.png"
+            echo "captured $2"
+          }
+
+          for MODE in light dark; do
+            shot "-startTab home -mockWeather -appearance $MODE" "$MODE-today"
+            shot "-startTab discover -appearance $MODE" "$MODE-discover"
+            shot "-startTab notes -appearance $MODE" "$MODE-footprint"
+            shot "-startTab home -openAsk -appearance $MODE" "$MODE-dock"
+          done
+
+          ls -l DesignSnapshots/tundra
+
+      - name: 习惯版 P0 截图（8 张）
+        run: |
+          set -e
+          DEVICE_ID="${{ steps.simulator.outputs.device_id }}"
+          echo "习惯版截图模拟器: $DEVICE_ID"
+
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+          xcrun simctl install "$DEVICE_ID" build/Build/Products/Debug-iphonesimulator/GameMate.app
+
+          mkdir -p DesignSnapshots/habit-p0
+
+          # 先预热一次，避免第一张拍到白色启动屏
+          xcrun simctl launch "$DEVICE_ID" com.example.gamemate -startTab home -appearance light -seedHabitDemo >/dev/null || true
+          sleep 25
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+
+          shot() {   # $1 = 启动参数, $2 = 文件名（不含后缀）
+            xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+            xcrun simctl launch "$DEVICE_ID" com.example.gamemate $1 >/dev/null
+            sleep 20
+            xcrun simctl io "$DEVICE_ID" screenshot "DesignSnapshots/habit-p0/$2.png"
+            echo "captured $2"
+          }
+
+          for MODE in light dark; do
+            shot "-startTab home -mockWeather -appearance $MODE -seedHabitDemo" "$MODE-today"
+            shot "-startTab home -mockWeather -appearance $MODE -seedHabitDemo -openDockSuggestions" "$MODE-dock-suggestions"
+            shot "-startTab home -mockWeather -appearance $MODE -seedHabitDemo -pushToTalkDemo" "$MODE-push-to-talk"
+            shot "-startTab home -mockWeather -appearance $MODE -seedHabitDemo -receiptDemo" "$MODE-receipt"
+          done
+
+          ls -l DesignSnapshots/habit-p0
+
+      - name: 习惯版 P1 截图（4 张）
+        run: |
+          set -e
+          DEVICE_ID="${{ steps.simulator.outputs.device_id }}"
+          echo "习惯版 P1 截图模拟器: $DEVICE_ID"
+
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+          xcrun simctl install "$DEVICE_ID" build/Build/Products/Debug-iphonesimulator/GameMate.app
+
+          mkdir -p DesignSnapshots/habit-p1
+
+          # 先预热一次，避免第一张拍到白色启动屏
+          xcrun simctl launch "$DEVICE_ID" com.example.gamemate -startTab discover -startSource games -appearance light -seedDiscoverDemo >/dev/null || true
+          sleep 25
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+
+          shot() {   # $1 = 启动参数, $2 = 文件名（不含后缀）
+            xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+            xcrun simctl launch "$DEVICE_ID" com.example.gamemate $1 >/dev/null
+            sleep 20
+            xcrun simctl io "$DEVICE_ID" screenshot "DesignSnapshots/habit-p1/$2.png"
+            echo "captured $2"
+          }
+
+          for MODE in light dark; do
+            shot "-startTab discover -startSource games -appearance $MODE -seedDiscoverDemo -receiptDemo" "$MODE-receipt"
+            shot "-startTab discover -startSource games -appearance $MODE -seedDiscoverDemo -discoverRefreshDemo" "$MODE-refresh"
+          done
+
+          ls -l DesignSnapshots/habit-p1
+
+      - name: 习惯版 P2a 截图（8 张）
+        run: |
+          set -e
+          DEVICE_ID="${{ steps.simulator.outputs.device_id }}"
+          echo "习惯版 P2a 截图模拟器: $DEVICE_ID"
+
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+          xcrun simctl install "$DEVICE_ID" build/Build/Products/Debug-iphonesimulator/GameMate.app
+
+          mkdir -p DesignSnapshots/habit-p2a
+
+          # 先预热一次，避免第一张拍到白色启动屏
+          xcrun simctl launch "$DEVICE_ID" com.example.gamemate -startTab home -mockWeather -appearance light -seedHabitDemo >/dev/null || true
+          sleep 25
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+
+          shot() {   # $1 = 启动参数, $2 = 文件名（不含后缀）
+            xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+            xcrun simctl launch "$DEVICE_ID" com.example.gamemate $1 >/dev/null
+            sleep 20
+            xcrun simctl io "$DEVICE_ID" screenshot "DesignSnapshots/habit-p2a/$2.png"
+            echo "captured $2"
+          }
+
+          for MODE in light dark; do
+            shot "-startTab home -mockWeather -appearance $MODE -seedHabitDemo -habitPermissionPrimer" "$MODE-permission-primer"
+            shot "-startTab home -mockWeather -appearance $MODE -seedHabitDemo -openSettings -habitDegradedDemo" "$MODE-settings-degraded"
+            shot "-startTab home -mockWeather -appearance $MODE -seedHabitDemo -openSettings" "$MODE-settings-reminders"
+            shot "-startTab home -mockWeather -appearance $MODE -seedHabitDemo -habitNotificationDemo" "$MODE-notification-preview"
+          done
+
+          ls -l DesignSnapshots/habit-p2a
+
+      - name: P3 截图（4 张）
+        run: |
+          set -e
+          DEVICE_ID="${{ steps.simulator.outputs.device_id }}"
+          echo "P3 截图模拟器: $DEVICE_ID"
+
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+          xcrun simctl install "$DEVICE_ID" build/Build/Products/Debug-iphonesimulator/GameMate.app
+
+          mkdir -p DesignSnapshots/convergence-p3
+
+          # 先预热一次，避免第一张拍到白色启动屏
+          xcrun simctl launch "$DEVICE_ID" com.example.gamemate -startTab home -appearance light >/dev/null || true
+          sleep 25
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+
+          shot() {   # $1 = 启动参数, $2 = 文件名（不含后缀）
+            xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+            xcrun simctl launch "$DEVICE_ID" com.example.gamemate $1 >/dev/null
+            sleep 20
+            xcrun simctl io "$DEVICE_ID" screenshot "DesignSnapshots/convergence-p3/$2.png"
+            echo "captured $2"
+          }
+
+          shot "-startTab home -appearance light -dailyMomentKind quiz" "light-daily-moment"
+          shot "-startTab home -appearance dark -dailyMomentKind quiz" "dark-daily-moment"
+          shot "-startTab home -appearance light -openMemoryCenter" "light-memory-center"
+          shot "-startTab home -appearance dark -openMemoryCenter" "dark-memory-center"
+
+          ls -l DesignSnapshots/convergence-p3
+
+      - name: 上传截图
+        uses: actions/upload-artifact@v4
+        with:
+          name: tundra-snapshots
+          path: DesignSnapshots/tundra/*.png
+          if-no-files-found: error
+
+      - name: 上传习惯版截图
+        uses: actions/upload-artifact@v4
+        with:
+          name: habit-p0-snapshots
+          path: DesignSnapshots/habit-p0/*.png
+          if-no-files-found: error
+
+      - name: 上传习惯版 P1 截图
+        uses: actions/upload-artifact@v4
+        with:
+          name: habit-p1-snapshots
+          path: DesignSnapshots/habit-p1/*.png
+          if-no-files-found: error
+
+      - name: 上传习惯版 P2a 截图
+        uses: actions/upload-artifact@v4
+        with:
+          name: habit-p2a-snapshots
+          path: DesignSnapshots/habit-p2a/*.png
+          if-no-files-found: error
+
+      - name: 上传 P3 截图
+        uses: actions/upload-artifact@v4
+        with:
+          name: convergence-p3-snapshots
+          path: DesignSnapshots/convergence-p3/*.png
+          if-no-files-found: error
