@@ -1,0 +1,119 @@
+name: Theme CI
+
+on:
+  push:
+    branches:
+      - winbot001/gamemate-tundra-theme
+      - winbot001/gamemate-habit-p0
+      - winbot001/gamemate-habit-p1
+      - winbot001/gamemate-habit-p2a
+      - refactor/tundra-theme
+      - refactor/habit-p0
+      - refactor/habit-p1
+  # 私有仓库 GitHub Actions 账单受限，PR 验证统一走 Codemagic `ios-ipa`；
+  # 需要时可手动 workflow_dispatch 跑这套截图 CI。
+  workflow_dispatch:
+
+concurrency:
+  group: theme-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-snapshots:
+    name: iOS 26 snapshots and tests
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 显示 Xcode 版本
+        run: xcodebuild -version
+
+      - name: Select iOS 26 simulator
+        id: simulator
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import os, subprocess, json
+          devices = json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))['devices']
+          phones = [(osver, d) for osver, rows in devices.items() if 'iOS-26-' in osver for d in rows if d['name'].startswith('iPhone')]
+          runtime, device = max(phones, key=lambda pair:(pair[0], pair[1]['name'] in ['iPhone 17e', 'iPhone 16e'], pair[1]['name']=='iPhone 17'))
+          print(runtime,device['name'],device['udid'])
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('device_id='+device['udid'],file=output)
+          PY
+
+      - name: 构建模拟器包
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project GameMate.xcodeproj \
+            -scheme GameMate \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: 四屏 × 明暗截图
+        run: |
+          set -e
+          DEVICE_ID="${{ steps.simulator.outputs.device_id }}"
+          echo "截图模拟器: $DEVICE_ID"
+
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl install "$DEVICE_ID" build/Build/Products/Debug-iphonesimulator/GameMate.app
+
+          mkdir -p build/whale-ui
+
+          # 首次启动预热，避免第一张拍到白色启动屏
+          xcrun simctl launch "$DEVICE_ID" com.example.gamemate -startTab home -appearance light >/dev/null || true
+          sleep 12
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+
+          shot() {   # $1 = 启动参数, $2 = 文件名（不含后缀）
+            xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+            xcrun simctl launch "$DEVICE_ID" com.example.gamemate -AppleLanguages "(zh-Hans)" -AppleLocale zh_CN $1 >/dev/null
+            sleep 7
+            xcrun simctl io "$DEVICE_ID" screenshot "build/whale-ui/$2.png"
+            echo "captured $2"
+          }
+
+          for MODE in light dark; do
+            shot "-startTab home -mockWeather -seedHabitDemo -appearance $MODE" "$MODE-today"
+            shot "-startTab discover -startSource games -seedDiscoverDemo -appearance $MODE" "$MODE-discover"
+            shot "-startTab notes -appearance $MODE" "$MODE-footprint"
+            shot "-startTab home -openAsk -appearance $MODE" "$MODE-dock"
+            shot "-startTab home -openSettings -appearance $MODE" "$MODE-settings"
+            shot "-startTab notes -startSegment todo -appearance $MODE" "$MODE-todo"
+            shot "-startTab notes -startSegment diary -appearance $MODE" "$MODE-diary"
+          done
+
+          ls -l build/whale-ui
+
+      - name: Upload new iOS 26 screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: whale-ios26
+          path: build/whale-ui/*.png
+          if-no-files-found: error
+          retention-days: 2
+
+      - name: 单元测试
+        run: |
+          set -o pipefail
+          xcodebuild test -derivedDataPath build \
+            -project GameMate.xcodeproj \
+            -scheme GameMate \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
+            CODE_SIGNING_ALLOWED=NO
+
+
