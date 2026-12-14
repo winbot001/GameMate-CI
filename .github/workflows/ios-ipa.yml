@@ -1,0 +1,157 @@
+name: iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: 跳过单元测试，只出未签名 IPA
+        type: boolean
+        default: false
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-unsigned-ipa:
+    name: 单测 · Release Archive · 未签名 IPA
+    # arm64 容量不足：连续两次 15 分钟没分到 runner，intel 能立即启动。
+    runs-on: macos-26
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 显示 Xcode 版本
+        run: xcodebuild -version
+
+      # 模拟器镜像里装哪几台 iPhone 不固定，运行时挑：优先 iPhone，没有才退回 iPad。
+      #
+      # 但要避开 iOS 18.5：22F77 那个运行时把 libswiftWebKit.dylib 只放在
+      # RuntimeRoot/System/Cryptexes/OS/usr/lib/swift/ 下，标准路径和 dyld 共享缓存里都没有，
+      # 于是带 `import WebKit` 的测试宿主一启动就 dyld 崩：
+      #   dyld: Library not loaded: /usr/lib/swift/libswiftWebKit.dylib
+      #   GameMate (pid) encountered an error (Early unexpected exit ... Test crashed with signal abrt)
+      # iOS 18.6 与 26.x 的运行时都把它放回标准路径了，所以优先挑 iOS 18.6
+      # （同大版本，Xcode 16.4 完整支持；26.x 的运行时不建议给 16.4 用）。
+      - name: 选择模拟器
+        id: simulator
+        run: |
+          set -e
+          # shellcheck disable=SC2016
+          DEVICE_ID=$(xcrun simctl list devices available | awk '
+            /^-- iOS 18\.6 --/ { want = 1; next }
+            /^-- /             { want = 0 }
+            want && /iPhone/   { print; exit }' \
+            | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          if [ -n "$DEVICE_ID" ]; then
+            echo "选中 iOS 18.6 的 iPhone（标准路径带 libswiftWebKit.dylib）"
+          else
+            echo "没有 iOS 18.6 的 iPhone，回退到第一台可用 iPhone"
+            DEVICE_ID=$(xcrun simctl list devices available | grep -E "^ +iPhone" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          fi
+          if [ -z "$DEVICE_ID" ]; then
+            DEVICE_ID=$(xcrun simctl list devices available | grep -E "^ +iPad" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          fi
+          if [ -z "$DEVICE_ID" ]; then
+            echo "没有可用的 iOS 模拟器："
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "使用模拟器 $DEVICE_ID"
+          echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+
+      - name: 单元测试
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.skip_tests != true }}
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project GameMate.xcodeproj \
+            -scheme GameMate \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: 构建 Release archive（不签名）
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project GameMate.xcodeproj \
+            -scheme GameMate \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/GameMate.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: 打包未签名 IPA
+        run: |
+          set -e
+          APP="build/GameMate.xcarchive/Products/Applications/GameMate.app"
+          test -d "$APP"
+          rm -rf build/Payload build/GameMate.ipa
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          cd build
+          zip -qry GameMate.ipa Payload
+          ls -lh GameMate.ipa
+
+      - name: 校验未签名 IPA
+        run: |
+          set -e
+          APP="build/Payload/GameMate.app"
+
+          # 小组件必须真的内嵌进包里
+          APPEX="$APP/PlugIns/GameMateWidgets.appex"
+          test -d "$APPEX"
+          test -x "$APPEX/GameMateWidgets"
+          echo "✅ GameMateWidgets.appex 已内嵌"
+
+          # 分享扩展在 Phase 2 合入后才存在，这里做分支兼容
+          SHARE_APPEX="$APP/PlugIns/GameMateShareExtension.appex"
+          if [ -d "$SHARE_APPEX" ]; then
+            test -x "$SHARE_APPEX/GameMateShareExtension"
+            echo "✅ GameMateShareExtension.appex 已内嵌"
+          else
+            echo "ℹ️ GameMateShareExtension.appex 尚未合入，跳过校验"
+          fi
+
+          # 未签名：不能有签名目录和描述文件
+          if find build/Payload -name "_CodeSignature" -print -quit | grep -q .; then
+            echo "❌ 未签名 IPA 里出现 _CodeSignature"
+            exit 1
+          fi
+          if find build/Payload -name "embedded.mobileprovision" -print -quit | grep -q .; then
+            echo "❌ 未签名 IPA 里出现 embedded.mobileprovision"
+            exit 1
+          fi
+
+          # 实时活动开关与 gamemate URL scheme 必须落在最终 Info.plist 里
+          PLIST="$APP/Info.plist"
+          test -f "$PLIST"
+          LIVE=$(/usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" "$PLIST")
+          if [ "$LIVE" != "true" ]; then
+            echo "❌ NSSupportsLiveActivities 不是 true：$LIVE"
+            exit 1
+          fi
+          SCHEMES=$(/usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes" "$PLIST")
+          if ! printf '%s\n' "$SCHEMES" | grep -qw "gamemate"; then
+            echo "❌ CFBundleURLSchemes 缺少 gamemate：$SCHEMES"
+            exit 1
+          fi
+          echo "✅ NSSupportsLiveActivities / gamemate URL scheme 已写入 Info.plist"
+          echo "✅ 未签名 IPA 不含 _CodeSignature / embedded.mobileprovision"
+
+      - name: 上传 IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameMate-unsigned-ipa
+          path: build/GameMate.ipa
+          if-no-files-found: error
+          retention-days: 14
