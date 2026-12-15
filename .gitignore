@@ -1,0 +1,38 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+
+# Swift Package Manager
+.swiftpm/
+
+# 从 CI 下载到本地的安装包
+*.ipa
+
+# CI 预览截图（只用于本地核对）
+.ci-preview*/
+
+# 讯飞密钥由 CI 注入，不进仓库
+GameMate/Resources/IFlytekConfig.plist
+GameMate/Resources/VolcanoConfig.plist
+
+# 旧发布产物（不要进仓库，也不要再打 zip）
+GameMate-*-release/
+GameMate-*-release.zip
+
+# 本地预览截图证据
+preview-verified/
+
+# Agent 调研/自检临时目录（不进仓库）
+.agent-progress/
+debug.log
+
+# Python 缓存（本地跑 server/hermes-bridge 单测时生成）
+__pycache__/
+*.pyc

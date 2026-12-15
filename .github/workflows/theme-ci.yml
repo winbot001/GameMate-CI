@@ -1,0 +1,228 @@
+name: Theme CI
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-intel-macos-15-intel-5745077
+  cancel-in-progress: false
+jobs:
+  validate:
+    name: Intel simulator snapshots, full tests and device archive
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check Intel and select installed simulator
+        run: |
+          set -euo pipefail
+          uname -m
+          test "$(uname -m)" = x86_64
+          python3 - <<'PY'
+          import os, json, pathlib, subprocess
+          def command(*args):
+              return subprocess.check_output(args,text=True).strip()
+          for version in ['16.4']:
+              path = pathlib.Path('/Applications/Xcode_'+version+'.app/Contents/Developer')
+              if not path.is_dir():
+                  continue
+              os.environ['DEVELOPER_DIR']=str(path)
+              sim=command('xcrun','--sdk','iphonesimulator','--show-sdk-version')
+              sdk=command('xcrun','--sdk','iphoneos','--show-sdk-version')
+              devices=json.loads(command('xcrun','simctl','list','devices','available','-j'))['devices']
+              runtimes=json.loads(command('xcrun','simctl','list','runtimes','-j'))['runtimes']
+              matched=[]
+              for rt in runtimes:
+                  if not rt.get('isAvailable') or 'iOS-' not in rt['identifier']:
+                      continue
+                  if 'x86_64' not in (rt.get('supportedArchitectures') or ['x86_64']):
+                      continue
+                  if rt['version'].split('.')[:2]!=['18','6']:
+                      continue
+                  matched.extend((rt,d) for d in devices.get(rt['identifier'],[]) if d['name'].startswith('iPhone'))
+              if not matched:
+                  continue
+              runtime,phone=min(matched,key=lambda p:(p[1]['name']!='iPhone 16 Pro',p[1]['name'] not in ['iPhone 17e','iPhone 16e'],p[1]['name']))
+              assert command('xcodebuild','-version').startswith('Xcode 16.4')
+              print(command('xcodebuild','-version'), 'iOS',sdk,'Simulator',sim, runtime['identifier'],phone['name'],phone['udid'])
+              with open(os.environ['GITHUB_ENV'],'a') as dest:
+                  print('DEVELOPER_DIR='+str(path),file=dest)
+                  print('DEVICE_ID='+phone['udid'],file=dest)
+              break
+          else:
+              raise SystemExit('No compatible installed iOS runtime on Intel')
+          PY
+
+      - name: Build native x86_64 simulator app
+        run: |
+          set -euo pipefail
+          xcodebuild -project GameMate.xcodeproj -scheme GameMate \
+            -configuration Debug -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -derivedDataPath build ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+          APP=build/Build/Products/Debug-iphonesimulator/GameMate.app
+          xcrun lipo "$APP/GameMate" -verify_arch x86_64
+          test ! -e "$APP/IFlytekConfig.plist"
+          test ! -e "$APP/VolcanoConfig.plist"
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl install "$DEVICE_ID" "$APP"
+          xcrun simctl launch "$DEVICE_ID" com.example.gamemate -startTab home -mockWeather -appearance light -seedHabitDemo
+          sleep 25
+
+      - name: Capture intel-core
+        run: |
+          set -euo pipefail
+          mkdir -p build/intel-core
+          shot() {
+            local page="$1"
+            shift
+            xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+            xcrun simctl launch "$DEVICE_ID" com.example.gamemate -AppleLanguages "(zh-Hans)" -AppleLocale zh_CN -appearance "$MODE" -dailyMomentKind quiz "$@"
+            sleep 20
+            xcrun simctl io "$DEVICE_ID" screenshot "build/intel-core/$MODE-$page.png"
+          }
+          for MODE in light dark; do
+            xcrun simctl ui "$DEVICE_ID" appearance "$MODE"
+            shot today -startTab home -mockWeather -seedHabitDemo
+            shot discover -startTab discover -startSource games -seedDiscoverDemo
+            shot footprint -startTab notes -startSegment status
+          done
+
+      - name: Upload intel-core
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: intel-core
+          path: build/intel-core/*.png
+          if-no-files-found: warn
+          retention-days: 2
+
+      - name: Capture intel-detail
+        run: |
+          set -euo pipefail
+          mkdir -p build/intel-detail
+          shot() {
+            local page="$1"
+            shift
+            xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+            xcrun simctl launch "$DEVICE_ID" com.example.gamemate -AppleLanguages "(zh-Hans)" -AppleLocale zh_CN -appearance "$MODE" -dailyMomentKind quiz "$@"
+            sleep 20
+            xcrun simctl io "$DEVICE_ID" screenshot "build/intel-detail/$MODE-$page.png"
+          }
+          for MODE in light dark; do
+            xcrun simctl ui "$DEVICE_ID" appearance "$MODE"
+            shot dock -startTab home -openAsk
+            shot settings -startTab home -openSettings
+            shot todo -startTab notes -startSegment todo
+            shot diary -startTab notes -startSegment diary
+            shot suggestions -startTab home -openDockSuggestions
+            shot receipt -startTab home -receiptDemo
+          done
+
+      - name: Upload intel-detail
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: intel-detail
+          path: build/intel-detail/*.png
+          if-no-files-found: warn
+          retention-days: 2
+
+      - name: Full GameMate tests on same simulator
+        run: |
+          set -euo pipefail
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate || true
+          xcrun simctl uninstall "$DEVICE_ID" com.example.gamemate
+          xcodebuild test -project GameMate.xcodeproj -scheme GameMate \
+            -configuration Debug -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -derivedDataPath build ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+          xcrun simctl shutdown "$DEVICE_ID"
+
+      - name: 构建 Release archive（不签名）
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project GameMate.xcodeproj \
+            -scheme GameMate \
+            -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            -archivePath build/GameMate.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: 打包未签名 IPA
+        run: |
+          set -e
+          APP="build/GameMate.xcarchive/Products/Applications/GameMate.app"
+          test -d "$APP"
+          test -x "$APP/PlugIns/GameMateShareExtension.appex/GameMateShareExtension"
+          for executable in "$APP/GameMate" "$APP/PlugIns/GameMateWidgets.appex/GameMateWidgets" "$APP/PlugIns/GameMateShareExtension.appex/GameMateShareExtension"; do
+            xcrun lipo "$executable" -verify_arch arm64
+          done
+          if find "$APP" \( -iname 'IFlytekConfig.plist' -o -iname 'VolcanoConfig.plist' \) | grep -q .; then
+            exit 1
+          fi
+          rm -rf build/Payload build/GameMate.ipa
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          cd build
+          zip -qry GameMate.ipa Payload
+          ls -lh GameMate.ipa
+
+      - name: 校验未签名 IPA
+        run: |
+          set -e
+          APP="build/Payload/GameMate.app"
+
+          # 小组件必须真的内嵌进包里
+          APPEX="$APP/PlugIns/GameMateWidgets.appex"
+          test -d "$APPEX"
+          test -x "$APPEX/GameMateWidgets"
+          echo "✅ GameMateWidgets.appex 已内嵌"
+
+          # 分享扩展在 Phase 2 合入后才存在，这里做分支兼容
+          SHARE_APPEX="$APP/PlugIns/GameMateShareExtension.appex"
+          if [ -d "$SHARE_APPEX" ]; then
+            test -x "$SHARE_APPEX/GameMateShareExtension"
+            echo "✅ GameMateShareExtension.appex 已内嵌"
+          else
+            echo "ℹ️ GameMateShareExtension.appex 尚未合入，跳过校验"
+          fi
+
+          # 未签名：不能有签名目录和描述文件
+          if find build/Payload -name "_CodeSignature" -print -quit | grep -q .; then
+            echo "❌ 未签名 IPA 里出现 _CodeSignature"
+            exit 1
+          fi
+          if find build/Payload -name "embedded.mobileprovision" -print -quit | grep -q .; then
+            echo "❌ 未签名 IPA 里出现 embedded.mobileprovision"
+            exit 1
+          fi
+
+          # 实时活动开关与 gamemate URL scheme 必须落在最终 Info.plist 里
+          PLIST="$APP/Info.plist"
+          test -f "$PLIST"
+          LIVE=$(/usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" "$PLIST")
+          if [ "$LIVE" != "true" ]; then
+            echo "❌ NSSupportsLiveActivities 不是 true：$LIVE"
+            exit 1
+          fi
+          SCHEMES=$(/usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes" "$PLIST")
+          if ! printf '%s\n' "$SCHEMES" | grep -qw "gamemate"; then
+            echo "❌ CFBundleURLSchemes 缺少 gamemate：$SCHEMES"
+            exit 1
+          fi
+          echo "✅ NSSupportsLiveActivities / gamemate URL scheme 已写入 Info.plist"
+          echo "✅ 未签名 IPA 不含 _CodeSignature / embedded.mobileprovision"
+
+      - name: 上传 IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameMate-unsigned-ipa
+          path: build/GameMate.ipa
+          if-no-files-found: error
+          retention-days: 2
