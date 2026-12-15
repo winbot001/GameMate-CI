@@ -1,0 +1,332 @@
+name: Theme CI
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-today-a9ee44c-intel15
+  cancel-in-progress: false
+jobs:
+  validate:
+    name: Intel simulator snapshots, full tests and device archive
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check Intel and select installed simulator
+        run: |
+          set -euo pipefail
+          uname -m
+          test "$(uname -m)" = x86_64
+          python3 - <<'PY'
+          import os, json, pathlib, subprocess
+          def command(*args):
+              return subprocess.check_output(args,text=True).strip()
+          for version in ['16.4']:
+              path = pathlib.Path('/Applications/Xcode_'+version+'.app/Contents/Developer')
+              if not path.is_dir():
+                  continue
+              os.environ['DEVELOPER_DIR']=str(path)
+              sim=command('xcrun','--sdk','iphonesimulator','--show-sdk-version')
+              sdk=command('xcrun','--sdk','iphoneos','--show-sdk-version')
+              devices=json.loads(command('xcrun','simctl','list','devices','available','-j'))['devices']
+              runtimes=json.loads(command('xcrun','simctl','list','runtimes','-j'))['runtimes']
+              matched=[]
+              for rt in runtimes:
+                  if not rt.get('isAvailable') or 'iOS-' not in rt['identifier']:
+                      continue
+                  if 'x86_64' not in (rt.get('supportedArchitectures') or ['x86_64']):
+                      continue
+                  if rt['version'].split('.')[:2]!=['18','6']:
+                      continue
+                  matched.extend((rt,d) for d in devices.get(rt['identifier'],[]) if d['name'].startswith('iPhone'))
+              if not matched:
+                  continue
+              runtime,phone=min(matched,key=lambda p:(p[1]['name']!='iPhone 16 Pro',p[1]['name'] not in ['iPhone 17e','iPhone 16e'],p[1]['name']))
+              assert command('xcodebuild','-version').startswith('Xcode 16.4')
+              print(command('xcodebuild','-version'), 'iOS',sdk,'Simulator',sim, runtime['identifier'],phone['name'],phone['udid'])
+              with open(os.environ['GITHUB_ENV'],'a') as dest:
+                  print('DEVELOPER_DIR='+str(path),file=dest)
+                  print('DEVICE_ID='+phone['udid'],file=dest)
+              break
+          else:
+              raise SystemExit('No compatible installed iOS runtime on Intel')
+          PY
+
+      - name: Build native x86_64 simulator app
+        run: |
+          set -euo pipefail
+          xcodebuild -project GameMate.xcodeproj -scheme GameMate \
+            -configuration Debug -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -derivedDataPath build ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+          APP=build/Build/Products/Debug-iphonesimulator/GameMate.app
+          xcrun lipo "$APP/GameMate" -verify_arch x86_64
+          test ! -e "$APP/IFlytekConfig.plist"
+          test ! -e "$APP/VolcanoConfig.plist"
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl install "$DEVICE_ID" "$APP"
+          xcrun simctl launch "$DEVICE_ID" com.example.gamemate -startTab home -mockWeather -appearance light -seedHabitDemo
+          sleep 25
+
+      - name: Capture intel-core
+        run: |
+          set -euo pipefail
+          mkdir -p build/intel-core
+          cat > build/intel-core/check-screenshot.py <<'PY'
+          import struct, sys
+          path = sys.argv[1]
+          data = open(path, 'rb').read()
+          if len(data) < 54 or data[:2] != b'BM':
+              print('not a BMP screenshot'); sys.exit(1)
+          offset = int.from_bytes(data[10:14], 'little')
+          width = int.from_bytes(data[18:22], 'little', signed=True)
+          height = int.from_bytes(data[22:26], 'little', signed=True)
+          bpp = int.from_bytes(data[28:30], 'little')
+          compression = int.from_bytes(data[30:34], 'little')
+          supported = compression == 0 or (compression == 3 and bpp == 32)
+          if width <= 0 or height == 0 or bpp not in (24, 32) or not supported:
+              print('unsupported BMP screenshot', width, height, bpp, compression); sys.exit(1)
+          stride = ((abs(width) * bpp + 31) // 32) * 4
+          rows, pixels = abs(height), bpp // 8
+          left, right = int(width * 0.05), int(width * 0.95)
+          top, bottom = int(rows * 0.13), int(rows * 0.90)
+          step = max(1, width // 160)
+          values = []
+          for y in range(top, bottom, step):
+              row = offset + y * stride
+              for x in range(left, right, step):
+                  pos = row + x * pixels
+                  b, g, r = data[pos:pos + 3]
+                  values.append(0.2126 * r + 0.7152 * g + 0.0722 * b)
+          mean = sum(values) / len(values)
+          std = (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5
+          far = sum(abs(v - mean) > 20 for v in values) / len(values)
+          print(f'pixels={len(values)} mean={mean:.1f} std={std:.2f} distinct={far:.3f}')
+          sys.exit(0 if std >= 8.0 and far >= 0.02 else 1)
+          PY
+          shot() {
+            local page="$1"
+            shift
+            local target="build/intel-core/$MODE-$page.png"
+            local bmp="build/intel-core/shot-check.bmp"
+            local delay=20
+            local attempt
+            xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+            xcrun simctl launch "$DEVICE_ID" com.example.gamemate -AppleLanguages "(zh-Hans)" -AppleLocale zh_CN -appearance "$MODE" "$@"
+            for attempt in 1 2 3 4 5 6 7; do
+              sleep "$delay"
+              xcrun simctl io "$DEVICE_ID" screenshot "$target"
+              xcrun sips -Z 480 -s format bmp "$target" --out "$bmp" >/dev/null
+              if python3 build/intel-core/check-screenshot.py "$bmp"; then
+                sleep 3
+                xcrun simctl io "$DEVICE_ID" screenshot "$target"
+                xcrun sips -Z 480 -s format bmp "$target" --out "$bmp" >/dev/null
+                if python3 build/intel-core/check-screenshot.py "$bmp"; then
+                  echo "captured $MODE-$page on attempt $attempt"
+                  return 0
+                fi
+              fi
+              echo "screenshot $MODE-$page not rendered on attempt $attempt; retrying"
+              delay=8
+            done
+            echo "screenshot $MODE-$page remained incomplete"
+            return 1
+          }
+          for MODE in light dark; do
+            xcrun simctl ui "$DEVICE_ID" appearance "$MODE"
+            shot today -startTab home -mockWeather -seedHabitDemo
+            shot discover -startTab discover -startSource games -seedDiscoverDemo
+            shot footprint -startTab notes -startSegment status
+          done
+
+      - name: Upload intel-core
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: intel-core
+          path: build/intel-core/*.png
+          if-no-files-found: warn
+          retention-days: 2
+
+      - name: Capture intel-detail
+        run: |
+          set -euo pipefail
+          mkdir -p build/intel-detail
+          cat > build/intel-detail/check-screenshot.py <<'PY'
+          import struct, sys
+          path = sys.argv[1]
+          data = open(path, 'rb').read()
+          if len(data) < 54 or data[:2] != b'BM':
+              print('not a BMP screenshot'); sys.exit(1)
+          offset = int.from_bytes(data[10:14], 'little')
+          width = int.from_bytes(data[18:22], 'little', signed=True)
+          height = int.from_bytes(data[22:26], 'little', signed=True)
+          bpp = int.from_bytes(data[28:30], 'little')
+          compression = int.from_bytes(data[30:34], 'little')
+          supported = compression == 0 or (compression == 3 and bpp == 32)
+          if width <= 0 or height == 0 or bpp not in (24, 32) or not supported:
+              print('unsupported BMP screenshot', width, height, bpp, compression); sys.exit(1)
+          stride = ((abs(width) * bpp + 31) // 32) * 4
+          rows, pixels = abs(height), bpp // 8
+          left, right = int(width * 0.05), int(width * 0.95)
+          top, bottom = int(rows * 0.13), int(rows * 0.90)
+          step = max(1, width // 160)
+          values = []
+          for y in range(top, bottom, step):
+              row = offset + y * stride
+              for x in range(left, right, step):
+                  pos = row + x * pixels
+                  b, g, r = data[pos:pos + 3]
+                  values.append(0.2126 * r + 0.7152 * g + 0.0722 * b)
+          mean = sum(values) / len(values)
+          std = (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5
+          far = sum(abs(v - mean) > 20 for v in values) / len(values)
+          print(f'pixels={len(values)} mean={mean:.1f} std={std:.2f} distinct={far:.3f}')
+          sys.exit(0 if std >= 8.0 and far >= 0.02 else 1)
+          PY
+          shot() {
+            local page="$1"
+            shift
+            local target="build/intel-detail/$MODE-$page.png"
+            local bmp="build/intel-detail/shot-check.bmp"
+            local delay=20
+            local attempt
+            xcrun simctl terminate "$DEVICE_ID" com.example.gamemate 2>/dev/null || true
+            xcrun simctl launch "$DEVICE_ID" com.example.gamemate -AppleLanguages "(zh-Hans)" -AppleLocale zh_CN -appearance "$MODE" "$@"
+            for attempt in 1 2 3 4 5 6 7; do
+              sleep "$delay"
+              xcrun simctl io "$DEVICE_ID" screenshot "$target"
+              xcrun sips -Z 480 -s format bmp "$target" --out "$bmp" >/dev/null
+              if python3 build/intel-detail/check-screenshot.py "$bmp"; then
+                sleep 3
+                xcrun simctl io "$DEVICE_ID" screenshot "$target"
+                xcrun sips -Z 480 -s format bmp "$target" --out "$bmp" >/dev/null
+                if python3 build/intel-detail/check-screenshot.py "$bmp"; then
+                  echo "captured $MODE-$page on attempt $attempt"
+                  return 0
+                fi
+              fi
+              echo "screenshot $MODE-$page not rendered on attempt $attempt; retrying"
+              delay=8
+            done
+            echo "screenshot $MODE-$page remained incomplete"
+            return 1
+          }
+          for MODE in light dark; do
+            xcrun simctl ui "$DEVICE_ID" appearance "$MODE"
+            shot chat -startTab home -openAsk -seedChatDemo
+            shot settings -startTab home -openSettings
+            shot todo -startTab notes -startSegment todo
+            shot diary -startTab notes -startSegment diary
+            shot suggestions -startTab home -openDockSuggestions
+            shot receipt -startTab home -receiptDemo
+          done
+
+      - name: Upload intel-detail
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: intel-detail
+          path: build/intel-detail/*.png
+          if-no-files-found: warn
+          retention-days: 2
+
+      - name: Full GameMate tests on same simulator
+        run: |
+          set -euo pipefail
+          xcrun simctl terminate "$DEVICE_ID" com.example.gamemate || true
+          xcrun simctl uninstall "$DEVICE_ID" com.example.gamemate
+          xcodebuild test -project GameMate.xcodeproj -scheme GameMate \
+            -configuration Debug -sdk iphonesimulator -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -derivedDataPath build ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+          xcrun simctl shutdown "$DEVICE_ID"
+
+      - name: 构建 Release archive（不签名）
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project GameMate.xcodeproj \
+            -scheme GameMate \
+            -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            -archivePath build/GameMate.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: 打包未签名 IPA
+        run: |
+          set -e
+          APP="build/GameMate.xcarchive/Products/Applications/GameMate.app"
+          test -d "$APP"
+          test -x "$APP/PlugIns/GameMateShareExtension.appex/GameMateShareExtension"
+          for executable in "$APP/GameMate" "$APP/PlugIns/GameMateWidgets.appex/GameMateWidgets" "$APP/PlugIns/GameMateShareExtension.appex/GameMateShareExtension"; do
+            xcrun lipo "$executable" -verify_arch arm64
+          done
+          if find "$APP" \( -iname 'IFlytekConfig.plist' -o -iname 'VolcanoConfig.plist' \) | grep -q .; then
+            exit 1
+          fi
+          rm -rf build/Payload build/GameMate.ipa
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          cd build
+          zip -qry GameMate.ipa Payload
+          ls -lh GameMate.ipa
+
+      - name: 校验未签名 IPA
+        run: |
+          set -e
+          APP="build/Payload/GameMate.app"
+
+          # 小组件必须真的内嵌进包里
+          APPEX="$APP/PlugIns/GameMateWidgets.appex"
+          test -d "$APPEX"
+          test -x "$APPEX/GameMateWidgets"
+          echo "✅ GameMateWidgets.appex 已内嵌"
+
+          # 分享扩展在 Phase 2 合入后才存在，这里做分支兼容
+          SHARE_APPEX="$APP/PlugIns/GameMateShareExtension.appex"
+          if [ -d "$SHARE_APPEX" ]; then
+            test -x "$SHARE_APPEX/GameMateShareExtension"
+            echo "✅ GameMateShareExtension.appex 已内嵌"
+          else
+            echo "ℹ️ GameMateShareExtension.appex 尚未合入，跳过校验"
+          fi
+
+          # 未签名：不能有签名目录和描述文件
+          if find build/Payload -name "_CodeSignature" -print -quit | grep -q .; then
+            echo "❌ 未签名 IPA 里出现 _CodeSignature"
+            exit 1
+          fi
+          if find build/Payload -name "embedded.mobileprovision" -print -quit | grep -q .; then
+            echo "❌ 未签名 IPA 里出现 embedded.mobileprovision"
+            exit 1
+          fi
+
+          # 实时活动开关与 gamemate URL scheme 必须落在最终 Info.plist 里
+          PLIST="$APP/Info.plist"
+          test -f "$PLIST"
+          LIVE=$(/usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" "$PLIST")
+          if [ "$LIVE" != "true" ]; then
+            echo "❌ NSSupportsLiveActivities 不是 true：$LIVE"
+            exit 1
+          fi
+          SCHEMES=$(/usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes" "$PLIST")
+          if ! printf '%s\n' "$SCHEMES" | grep -qw "gamemate"; then
+            echo "❌ CFBundleURLSchemes 缺少 gamemate：$SCHEMES"
+            exit 1
+          fi
+          echo "✅ NSSupportsLiveActivities / gamemate URL scheme 已写入 Info.plist"
+          echo "✅ 未签名 IPA 不含 _CodeSignature / embedded.mobileprovision"
+
+      - name: 上传 IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameMate-unsigned-ipa
+          path: build/GameMate.ipa
+          if-no-files-found: error
+          retention-days: 2
