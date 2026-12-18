@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.example.gamemate</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>gamemate</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.example.gamemate.cloud</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>gamemate-cloud</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>zh-Hans</string>
+		<string>en</string>
+	</array>
+	<key>NSMotionUsageDescription</key>
+	<string>用于识别步行、跑步、骑行等运动状态，并在「足迹」里展示今日活动与久坐提醒。数据只保存在本机。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>用于拍一张照片发给「鲸」，或识别图中的文字。照片只在本机处理，不会自动上传。</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>用于从相册选一张图片发给「鲸」，或识别图中的文字。只读取你主动选中的那张图。</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>用于把带截止时间的待办写入系统日历。</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>用于把带截止时间的待办写入系统日历。</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.gamemate.app.briefing.refresh</string>
+	</array>
+</dict>
+</plist>

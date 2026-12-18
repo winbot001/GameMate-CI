@@ -1,0 +1,486 @@
+# Codemagic 构建配置（仅作手动备用；自动构建以 GitHub Actions 为准）
+# 用法：Codemagic 用 GitHub（或 Bitbucket）账号登录 → 选中本仓库 → 手动运行 ios-ipa 工作流
+# 说明：不签名出包，装真机时由 Sideloadly 重签
+#
+# 不要再给 ios-ipa 加 main push 触发：`.github/workflows/ios-ipa.yml` 已经是
+# 唯一自动构建，两套 CI 同时监听 main 会重复跑单测和打包。
+# 公开镜像同步步骤见 `Support/ci/mirror-sync.md`。
+#
+# 模拟器一律在运行时挑：Codemagic 的 Xcode 镜像里装哪几台 iPhone 不固定，
+# 写死 `name=iPhone 16 Pro` 会在只装了 iPad 的镜像上直接找不到 destination。
+workflows:
+  ios-ipa:
+    name: 鲸 · 免签名 IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+      groups:
+        - iflytek
+      vars:
+        SCHEME: GameMate
+    scripts:
+      - name: 显示工具链
+        script: xcodebuild -version
+
+      # 密钥不进仓库：从 Codemagic 分组变量写进包里，App 启动时读取
+      - name: 注入讯飞语音配置
+        script: |
+          set -e
+          if [ -z "$IFLYTEK_APPID" ] || [ -z "$IFLYTEK_APIKEY" ] || [ -z "$IFLYTEK_APISECRET" ]; then
+            echo "缺少讯飞变量，App 会退回系统朗读"
+            rm -f GameMate/Resources/IFlytekConfig.plist
+            exit 0
+          fi
+          cat > GameMate/Resources/IFlytekConfig.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>appid</key>
+            <string>${IFLYTEK_APPID}</string>
+            <key>apikey</key>
+            <string>${IFLYTEK_APIKEY}</string>
+            <key>apisecret</key>
+            <string>${IFLYTEK_APISECRET}</string>
+            <key>voice</key>
+            <string>x4_yezi</string>
+          </dict>
+          </plist>
+          PLIST
+          echo "讯飞配置已写入"
+
+      # 火山实时语音也由 CI 注入；变量不落到仓库
+      - name: 注入火山实时语音配置
+        script: |
+          set -e
+          if [ -z "$VOLC_APP_ID" ] || [ -z "$VOLC_ACCESS_TOKEN" ]; then
+            echo "缺少火山变量，通话页会退回原来的识别 + 朗读"
+            rm -f GameMate/Resources/VolcanoConfig.plist
+            exit 0
+          fi
+          cat > GameMate/Resources/VolcanoConfig.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>appid</key>
+            <string>${VOLC_APP_ID}</string>
+            <key>accessToken</key>
+            <string>${VOLC_ACCESS_TOKEN}</string>
+          </dict>
+          </plist>
+          PLIST
+          echo "火山实时语音配置已写入"
+
+      - name: 构建真机 Release 包（不签名）
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project GameMate.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: 打包 IPA
+        script: |
+          set -e
+          APP="build-device/Build/Products/Release-iphoneos/GameMate.app"
+          test -d "$APP"
+          rm -rf Payload GameMate.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry GameMate.ipa Payload
+          ls -lh GameMate.ipa
+
+      # P2b 验收：Widget Extension 必须真的内嵌进 IPA，且整个包保持未签名；
+      # Phase 2 再加一条：分享扩展 GameMateShareExtension.appex 也必须内嵌，
+      # 两个 .appex 的 NSExtensionPointIdentifier 各自正确，且零签名残留。
+      # gamemate:// URL scheme 必须落在最终 Info.plist 里；实时活动已下线，不应再出现 Live Activity 键。
+      - name: 校验两个扩展内嵌、无 Live Activity 键与未签名 IPA
+        script: |
+          set -e
+          APP="build-device/Build/Products/Release-iphoneos/GameMate.app"
+          APPEX="$APP/PlugIns/GameMateWidgets.appex"
+          test -d "$APPEX"
+          test -x "$APPEX/GameMateWidgets"
+          POINT=$(/usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$APPEX/Info.plist")
+          if [ "$POINT" != "com.apple.widgetkit-extension" ]; then
+            echo "❌ appex NSExtensionPointIdentifier = $POINT"
+            exit 1
+          fi
+          WIDGET_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APPEX/Info.plist")
+          echo "✅ 小组件已编入：$WIDGET_ID ($POINT)"
+
+          # 分享扩展：Safari / GitHub 分享面板里的「分享给鲸」就是它
+          SHARE_APPEX="$APP/PlugIns/GameMateShareExtension.appex"
+          test -d "$SHARE_APPEX"
+          SHARE_EXEC=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$SHARE_APPEX/Info.plist")
+          test -x "$SHARE_APPEX/$SHARE_EXEC"
+          SHARE_POINT=$(/usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$SHARE_APPEX/Info.plist")
+          if [ "$SHARE_POINT" != "com.apple.share-services" ]; then
+            echo "❌ 分享扩展 NSExtensionPointIdentifier = $SHARE_POINT"
+            exit 1
+          fi
+          SHARE_CLASS=$(/usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPrincipalClass" "$SHARE_APPEX/Info.plist")
+          if [ -z "$SHARE_CLASS" ]; then
+            echo "❌ 分享扩展缺少 NSExtensionPrincipalClass，系统不会呈现弹窗"
+            exit 1
+          fi
+          SHARE_RULE=$(/usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionAttributes:NSExtensionActivationRule" "$SHARE_APPEX/Info.plist")
+          if [ -z "$SHARE_RULE" ]; then
+            echo "❌ 分享扩展缺少 NSExtensionActivationRule，分享面板里不会出现鲸"
+            exit 1
+          fi
+          SHARE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$SHARE_APPEX/Info.plist")
+          echo "✅ 分享扩展已编入：$SHARE_ID ($SHARE_POINT / $SHARE_CLASS)"
+
+          if /usr/libexec/PlistBuddy -c "Print :NSSupportsLiveActivities" "$APP/Info.plist" >/dev/null 2>&1; then
+            echo "❌ 实时活动已下线，Info.plist 不应再有 NSSupportsLiveActivities"
+            exit 1
+          fi
+          URL_SCHEME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" "$APP/Info.plist")
+          if [ "$URL_SCHEME" != "gamemate" ]; then
+            echo "❌ CFBundleURLSchemes[0] 不是 gamemate：$URL_SCHEME"
+            exit 1
+          fi
+          echo "✅ 无 Live Activity 键 / gamemate URL scheme 已写入 Info.plist"
+
+          test -d "Payload/GameMate.app/PlugIns/GameMateWidgets.appex"
+          test -x "Payload/GameMate.app/PlugIns/GameMateWidgets.appex/GameMateWidgets"
+          unzip -l GameMate.ipa | grep "PlugIns/GameMateWidgets.appex/GameMateWidgets"
+          test -d "Payload/GameMate.app/PlugIns/GameMateShareExtension.appex"
+          test -x "Payload/GameMate.app/PlugIns/GameMateShareExtension.appex/$SHARE_EXEC"
+          unzip -l GameMate.ipa | grep "PlugIns/GameMateShareExtension.appex/$SHARE_EXEC"
+          if find Payload -name "_CodeSignature" -print -quit | grep -q .; then
+            echo "❌ 未签名 IPA 里出现 _CodeSignature"
+            exit 1
+          fi
+          if find Payload -name "embedded.mobileprovision" -print -quit | grep -q .; then
+            echo "❌ 未签名 IPA 里出现 embedded.mobileprovision"
+            exit 1
+          fi
+          echo "✅ 未签名 IPA 内嵌 GameMateWidgets.appex + GameMateShareExtension.appex，且不含 _CodeSignature / embedded.mobileprovision"
+
+      # TCC 闪退防线：Release 包里的 Info.plist 必须真的带上隐私权限说明。
+      # 真机进入「足迹 › 状态」会调 CMMotionActivityManager / CMPedometer，
+      # 缺 NSMotionUsageDescription 时 iOS 直接 SIGABRT，测试根本跑不到。
+      - name: 校验 Info.plist 隐私权限与启动键（启动即闪退防线）
+        script: |
+          set -e
+          APP="build-device/Build/Products/Release-iphoneos/GameMate.app"
+          PLIST="$APP/Info.plist"
+          test -f "$PLIST"
+          for KEY in \
+            NSMotionUsageDescription \
+            NSCalendarsUsageDescription \
+            NSCalendarsWriteOnlyAccessUsageDescription \
+            NSLocationWhenInUseUsageDescription \
+            NSMicrophoneUsageDescription \
+            NSSpeechRecognitionUsageDescription \
+            NSAppleMusicUsageDescription \
+            NSCameraUsageDescription \
+            NSPhotoLibraryUsageDescription; do
+            VALUE=$(/usr/libexec/PlistBuddy -c "Print :$KEY" "$PLIST")
+            if [ -z "$VALUE" ]; then
+              echo "❌ 缺少 $KEY，真机会在请求权限时闪退"
+              exit 1
+            fi
+            echo "✅ $KEY = $VALUE"
+          done
+          # 启动键：少任何一个，真机/系统都可能直接起不来（dyld / LaunchServices 层就挂）
+          for KEY in \
+            CFBundleExecutable \
+            CFBundleIdentifier \
+            CFBundleName \
+            CFBundlePackageType \
+            CFBundleShortVersionString \
+            CFBundleVersion \
+            LSRequiresIPhoneOS \
+            MinimumOSVersion \
+            UIApplicationSceneManifest \
+            UILaunchScreen; do
+            VALUE=$(/usr/libexec/PlistBuddy -c "Print :$KEY" "$PLIST" 2>/dev/null || echo "")
+            if [ -z "$VALUE" ]; then
+              echo "❌ 缺少启动键 $KEY，装到真机会启动即闪退"
+              exit 1
+            fi
+            echo "✅ $KEY = $VALUE"
+          done
+          PACKAGE_TYPE=$(/usr/libexec/PlistBuddy -c "Print :CFBundlePackageType" "$PLIST")
+          if [ "$PACKAGE_TYPE" != "APPL" ]; then
+            echo "❌ CFBundlePackageType 必须是 APPL，实际是 $PACKAGE_TYPE"
+            exit 1
+          fi
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$PLIST")
+          test -x "$APP/$EXECUTABLE"
+          echo "✅ 可执行文件存在：$APP/$EXECUTABLE"
+
+          # Phase 3：简报后台刷新的 identifier 必须与代码里的 BriefingScheduler.taskIdentifier 一致，
+          # 且 UIBackgroundModes 必须带 fetch；少任何一条，BGTaskScheduler.register 会直接抛异常。
+          BG_ID=$(/usr/libexec/PlistBuddy -c "Print :BGTaskSchedulerPermittedIdentifiers:0" "$PLIST" 2>/dev/null || echo "")
+          if [ "$BG_ID" != "com.gamemate.app.briefing.refresh" ]; then
+            echo "❌ BGTaskSchedulerPermittedIdentifiers[0] = $BG_ID（应为 com.gamemate.app.briefing.refresh）"
+            exit 1
+          fi
+          echo "✅ BGTaskSchedulerPermittedIdentifiers[0] = $BG_ID"
+          FETCH_MODE=$(/usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$PLIST" | grep -c "fetch" || true)
+          if [ "$FETCH_MODE" -lt 1 ]; then
+            echo "❌ UIBackgroundModes 里没有 fetch，BGAppRefreshTask 不会生效"
+            exit 1
+          fi
+          echo "✅ UIBackgroundModes 已包含 fetch"
+          # 精简环境里的自审：不允许出现会导致免签名校验失败的违规键
+          for BAD_KEY in UIBackgroundModesProcessing; do
+            BAD=$(/usr/libexec/PlistBuddy -c "Print :$BAD_KEY" "$PLIST" 2>/dev/null || echo "")
+            if [ -n "$BAD" ]; then
+              echo "❌ 出现了违规键 $BAD_KEY"
+              exit 1
+            fi
+          done
+          # 顺手把最终 Info.plist 落成 artifact，方便出问题时对照
+          cp "$PLIST" Info.plist.release.txt
+          head -c 2000 "$PLIST" >/dev/null
+
+      # 放在出包之后：测试环境出问题也不耽误拿 ipa
+      - name: 单元测试
+        script: |
+          set -o pipefail
+          DEVICE_ID=$(xcrun simctl list devices available | grep -E "^ +iPhone" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          if [ -z "$DEVICE_ID" ]; then
+            DEVICE_ID=$(xcrun simctl list devices available | grep -E "^ +iPad" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          fi
+          if [ -z "$DEVICE_ID" ]; then
+            echo "没有可用的 iOS 模拟器："
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "使用模拟器 $DEVICE_ID"
+          xcodebuild test \
+            -project GameMate.xcodeproj \
+            -scheme "$SCHEME" \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            CODE_SIGNING_ALLOWED=NO
+
+      # 「编译全绿但装上就闪退」的最终防线：把 App 真的装进模拟器跑起来，
+      # 首页 / 探索 / 足迹四段（含状态）/ Ask 层逐个启动，进程退出或有 .ips 崩溃报告就红。
+      - name: 模拟器启动存活自检（真启动 + 崩溃栈）
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project GameMate.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          chmod +x Support/ci/simulator-smoke.sh
+          Support/ci/simulator-smoke.sh build-sim/Build/Products/Debug-iphonesimulator/GameMate.app
+
+    artifacts:
+      - GameMate.ipa
+      - Info.plist.release.txt
+      - smoke-logs/**
+
+  # 只做「构建模拟器包 + 真实启动存活自检」，用来快速复现/定位启动闪退
+  # （不需要真机 Release 包和单测，几分钟就能拿到崩溃栈）
+  smoke:
+    name: 模拟器启动冒烟（手动）
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: latest
+      vars:
+        SCHEME: GameMate
+    scripts:
+      - name: 显示工具链
+        script: xcodebuild -version
+
+      - name: 构建模拟器包（Debug + Release）
+        script: |
+          set -o pipefail
+          for CONFIG in Debug Release; do
+            echo "==== 构建 $CONFIG ===="
+            xcodebuild \
+              -project GameMate.xcodeproj \
+              -scheme "$SCHEME" \
+              -configuration "$CONFIG" \
+              -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath "build-$CONFIG" \
+              CODE_SIGNING_ALLOWED=NO \
+              build
+          done
+
+      - name: 真实启动存活自检（首页 / 探索 / 足迹›状态 / Ask）
+        script: |
+          set -e
+          chmod +x Support/ci/simulator-smoke.sh
+          # Debug 与 Release 都过一遍：真机装的是 Release，-O 优化下的问题只有 Release 包能暴露
+          export SMOKE_LOG_DIR=smoke-logs/debug
+          Support/ci/simulator-smoke.sh build-Debug/Build/Products/Debug-iphonesimulator/GameMate.app
+          export SMOKE_LOG_DIR=smoke-logs/release
+          Support/ci/simulator-smoke.sh build-Release/Build/Products/Release-iphonesimulator/GameMate.app
+
+    artifacts:
+      - smoke-logs/**
+
+  preview:
+    name: 界面截图（手动运行）
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        SCHEME: GameMate
+    scripts:
+      - name: 构建模拟器包
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project GameMate.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: 逐个页面截图
+        script: |
+          set -e
+          mkdir -p preview
+          # 优先 iPhone；镜像里没有 iPhone 才退回 iPad（工程是通用 App，iPad 上也能跑）
+          UDID=$(xcrun simctl list devices available | grep -E "^ +iPhone" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          if [ -z "$UDID" ]; then
+            UDID=$(xcrun simctl list devices available | grep -E "^ +iPad" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          fi
+          if [ -z "$UDID" ]; then
+            echo "没有可用的 iOS 模拟器："
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "模拟器: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/GameMate.app
+
+          # 首次启动比后续慢很多，先预热一次，避免第一轮截图拍到白色启动屏
+          xcrun simctl launch "$UDID" com.example.gamemate -startTab home >/dev/null || true
+          sleep 25
+          xcrun simctl terminate "$UDID" com.example.gamemate 2>/dev/null || true
+
+          shot() {   # $1 = 启动参数，$2 = 文件名（不含后缀）
+            xcrun simctl terminate "$UDID" com.example.gamemate 2>/dev/null || true
+            xcrun simctl launch "$UDID" com.example.gamemate $1 >/dev/null
+            sleep 18
+            xcrun simctl io "$UDID" screenshot "preview/$2.png"
+            echo "captured $2"
+          }
+
+          # 浅色、深色各拍一遍三个页签 + 唤出 Ask 层。simctl 的 appearance 在这台机器上不生效，
+          # 所以用 App 自己的 -appearance 参数把外观钉死
+          for MODE in light dark; do
+            for TAB in home discover notes; do
+              shot "-startTab $TAB -mockWeather -appearance $MODE" "$MODE-$TAB"
+            done
+            shot "-startTab home -openAsk -appearance $MODE" "$MODE-ask"
+          done
+
+          shot "-startTab discover -startSource all" discover-all
+          shot "-startTab discover -startSource games" discover-game-feed
+          shot "-startTab discover -startSource ai" discover-news-ai
+          shot "-startTab discover -startSource rankings" discover-rankings
+          shot "-startTab discover -startSource github" discover-github
+          shot "-startTab discover -startSource hot" discover-hot
+
+          shot "-startTab home -openPlayer" "player"
+          shot "-startTab notes -startSegment diary" "notes-diary"
+          shot "-startTab notes -startSegment actions" "notes-actions"
+
+          ls -l preview
+    artifacts:
+      - preview/*.png
+
+  # 能力收口 P1a：只生成验收用的三张浅色截图（首页 chips / Dock 建议 / 快捷技能面板）
+  convergence-p1a:
+    name: 能力收口 P1a 截图（手动）
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+      vars:
+        SCHEME: GameMate
+    scripts:
+      - name: 构建模拟器包
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project GameMate.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: 三张浅色截图
+        script: |
+          set -e
+          chmod +x Support/ci/capture-convergence-p1a.sh
+          Support/ci/capture-convergence-p1a.sh build/Build/Products/Debug-iphonesimulator/GameMate.app
+    artifacts:
+      - DesignSnapshots/convergence-p1a/*.png
+
+  # 能力收口 P3：今日一刻三种 kind + 鲸的记忆中心，四张浅色截图
+  convergence-p3:
+    name: 能力收口 P3 单测 + 截图（手动）
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+      vars:
+        SCHEME: GameMate
+    scripts:
+      - name: 构建模拟器包
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project GameMate.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      # P0–P3 的全部单测都在这里跑：主人只跑这一个工作流就能同时验证逻辑与截图。
+      - name: 单元测试（P0–P3）
+        script: |
+          set -o pipefail
+          DEVICE_ID=$(xcrun simctl list devices available | grep -E "^ +iPhone" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          if [ -z "$DEVICE_ID" ]; then
+            DEVICE_ID=$(xcrun simctl list devices available | grep -E "^ +iPad" | head -1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/' || true)
+          fi
+          if [ -z "$DEVICE_ID" ]; then
+            echo "没有可用的 iOS 模拟器："
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "使用模拟器 $DEVICE_ID"
+          xcodebuild test \
+            -project GameMate.xcodeproj \
+            -scheme "$SCHEME" \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: 四张浅色截图
+        script: |
+          set -e
+          chmod +x Support/ci/capture-convergence-p3.sh
+          Support/ci/capture-convergence-p3.sh build/Build/Products/Debug-iphonesimulator/GameMate.app
+    artifacts:
+      - DesignSnapshots/convergence-p3/*.png
