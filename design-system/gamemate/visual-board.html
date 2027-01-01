@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233B82F6'/%3E%3Cpath d='M8 35c0-9 8-16 19-16 8 0 14 4 18 10 2 4 5 6 9 6-2 5-6 8-11 8-3 0-5-1-7-3-3 4-8 6-14 6-8 0-14-5-14-11Z' fill='white'/%3E%3C/svg%3E">
+<title>鲸 GameMate · 设计系统视觉板</title>
+<style>
+:root{
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --bg:#F4F8FF; --ink:#182B3F; --ink-2:rgba(24,43,63,.74); --ink-3:rgba(24,43,63,.62);
+  --accent:#3B82F6; --accent-2:#67C7FF; --deep:#2F4C8C; --journal:#A87740; --coral:#B85C4A;
+  --orange:#F27A3A; --slate:#5A677A; --warning:#C47612; --up:#E85557; --down:#2AAE77;
+  --glass:rgba(255,255,255,.55); --glass-strong:rgba(255,255,255,.76); --glass-soft:rgba(255,255,255,.38);
+  --stroke:rgba(255,255,255,.82); --hair:rgba(24,43,63,.10);
+  --shadow:0 24px 60px rgba(84,116,170,.16); --shadow-soft:0 10px 30px rgba(84,116,170,.12);
+  --inset:inset 0 1px 0 rgba(255,255,255,.62); --max:1240px;
+}
+html[data-theme="dark"]{
+  --bg:#0C1220; --ink:#EAF2FF; --ink-2:rgba(234,242,255,.74); --ink-3:rgba(234,242,255,.58);
+  --accent:#6BB6FF; --accent-2:#8AE0FF; --deep:#7F9CE0; --journal:#D2A36D; --coral:#E08A78;
+  --orange:#FF965C; --slate:#A5B2C6; --warning:#FFBA5C; --up:#FF7272; --down:#43C58A;
+  --glass:rgba(255,255,255,.07); --glass-strong:rgba(255,255,255,.11); --glass-soft:rgba(255,255,255,.045);
+  --stroke:rgba(255,255,255,.16); --hair:rgba(255,255,255,.12);
+  --shadow:0 28px 70px rgba(0,0,0,.42); --shadow-soft:0 12px 30px rgba(0,0,0,.35);
+  --inset:inset 0 1px 0 rgba(255,255,255,.12);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--font);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(58% 46% at 10% 6%,rgba(157,196,255,.72),transparent 62%),radial-gradient(42% 38% at 94% 10%,rgba(214,190,255,.52),transparent 66%),radial-gradient(46% 40% at 88% 92%,rgba(168,240,220,.52),transparent 64%),radial-gradient(52% 42% at 4% 94%,rgba(255,215,196,.48),transparent 66%),var(--bg);background-attachment:fixed}
+html[data-theme="dark"] body::before{background:radial-gradient(58% 46% at 10% 6%,rgba(56,110,220,.40),transparent 62%),radial-gradient(42% 38% at 94% 10%,rgba(120,80,220,.30),transparent 66%),radial-gradient(46% 40% at 88% 92%,rgba(20,120,110,.26),transparent 64%),radial-gradient(52% 42% at 4% 94%,rgba(180,90,70,.18),transparent 66%),var(--bg)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 24%,transparent 76%,rgba(255,255,255,.14));opacity:.55}
+html[data-theme="dark"] body::after{background:linear-gradient(180deg,rgba(255,255,255,.04),transparent 22%,transparent 76%,rgba(255,255,255,.03))}
+::selection{background:var(--accent);color:#fff}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;max-width:var(--max);margin:0 auto;padding:14px 24px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.16));border-bottom:1px solid var(--stroke)}
+html[data-theme="dark"] .topbar{background:linear-gradient(180deg,rgba(12,18,32,.62),rgba(12,18,32,.32))}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand__mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:var(--accent);background:var(--glass-strong);border:1px solid var(--stroke);box-shadow:var(--shadow-soft),var(--inset)}
+.brand__mark svg{width:26px;height:26px}
+.brand__name{font-weight:700;letter-spacing:.2px}
+.brand__sub{font-size:12px;color:var(--ink-3);margin-top:-2px}
+.topbar__spacer{flex:1}
+.topbar__nav{display:flex;gap:4px;align-items:center}
+.topbar__nav a{color:var(--ink-2);font-size:13px;font-weight:600;padding:8px 10px;border-radius:10px}
+.topbar__nav a:hover{background:var(--glass);text-decoration:none;color:var(--ink)}
+.theme-toggle{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--glass);border:1px solid var(--stroke);cursor:pointer;box-shadow:var(--inset)}
+.theme-toggle svg{width:20px;height:20px}
+.theme-toggle .moon{display:none}
+html[data-theme="dark"] .theme-toggle .sun{display:none}
+html[data-theme="dark"] .theme-toggle .moon{display:block}
+main{max-width:var(--max);margin:0 auto;padding:0 24px 80px}
+.section{padding:58px 0 8px;scroll-margin-top:86px}
+.section + .section{border-top:1px solid var(--hair)}
+.eyebrow{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.eyebrow::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,var(--hair),transparent)}
+.section h2{margin:0 0 10px;font-size:clamp(26px,3vw,34px);line-height:1.15;letter-spacing:-.02em}
+.section__lead{margin:0 0 28px;color:var(--ink-2);max-width:720px}
+.glass{background:var(--glass);border:1px solid var(--stroke);border-radius:24px;box-shadow:var(--shadow),var(--inset);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%)}
+.glass--strong{background:var(--glass-strong)}
+.glass--soft{background:var(--glass-soft);box-shadow:var(--shadow-soft),var(--inset)}
+.card{padding:22px}
+.card__label{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:14px}
+.card__title{margin:0 0 6px;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.card__text{margin:0;color:var(--ink-2);font-size:14px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:650;color:var(--ink-2);background:var(--glass);border:1px solid var(--stroke)}
+.badge--accent{color:#fff;background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent}
+html[data-theme="dark"] .badge--accent{color:#08111f}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.hero{display:grid;grid-template-columns:1.08fr .92fr;gap:28px;align-items:stretch;padding:46px 0 12px}
+.hero__copy{padding:18px 0}
+.hero h1{margin:0 0 14px;font-size:clamp(38px,5.2vw,64px);line-height:1.02;letter-spacing:-.045em;font-weight:750}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero__lead{margin:0 0 22px;max-width:560px;color:var(--ink-2);font-size:17px}
+.hero__meta{display:flex;flex-wrap:wrap;gap:8px}
+.hero__panel{position:relative;overflow:hidden;min-height:330px;display:flex;flex-direction:column;justify-content:space-between;padding:26px}
+.hero__panel::before{content:"";position:absolute;inset:-30%;background:radial-gradient(40% 40% at 30% 30%,rgba(103,199,255,.38),transparent 70%),radial-gradient(36% 36% at 74% 68%,rgba(184,92,74,.20),transparent 70%);filter:blur(8px)}
+.hero__panel > *{position:relative}
+.hero__whale{width:132px;height:132px;color:var(--accent);filter:drop-shadow(0 12px 24px rgba(59,130,246,.24))}
+.hero__panel h3{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
+.hero__panel p{margin:0;color:var(--ink-2);font-size:13px;max-width:300px}
+.hero__chips{display:flex;flex-wrap:wrap;gap:8px}
+.hero__foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.principles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.principle{padding:20px;min-height:190px;display:flex;flex-direction:column}
+.principle__icon{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--glass-strong);border:1px solid var(--stroke);color:var(--accent);margin-bottom:16px}
+.principle__icon svg{width:21px;height:21px}
+.principle__no{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.principle h3{margin:0 0 6px;font-size:17px}
+.principle p{margin:0;font-size:13px;color:var(--ink-2)}
+.color-layout{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}
+.palette-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.swatch{border-radius:16px;padding:14px;min-height:104px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;border:1px solid rgba(255,255,255,.18)}
+.swatch small{font-family:var(--mono);font-size:10px;opacity:.82}
+.swatch b{font-size:14px}
+.swatch--light{color:var(--ink);border-color:var(--hair)}
+.semantic{display:flex;flex-direction:column;gap:8px}
+.semantic__row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--glass-soft);border:1px solid var(--hair)}
+.semantic__dot{width:24px;height:24px;border-radius:8px;flex:0 0 auto}
+.semantic__name{font-size:13px;font-weight:650}
+.semantic__use{margin-left:auto;font-size:11px;color:var(--ink-3);text-align:right}
+.contrast-note{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(196,118,18,.10);border:1px solid rgba(196,118,18,.25);font-size:12px;color:var(--ink-2)}
+.contrast-note b{color:var(--warning)}
+.type-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+.type-spec{padding:24px}
+.type-spec .hero-num{font-size:64px;line-height:1;font-weight:750;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.type-spec .h1{font-size:34px;font-weight:750;letter-spacing:-.03em;margin:18px 0 6px}
+.type-spec .h2{font-size:22px;font-weight:650;margin:14px 0 4px}
+.type-spec .body{font-size:17px;color:var(--ink-2);margin:10px 0 4px}
+.type-spec .meta{font-size:13px;color:var(--ink-3)}
+.type-table{width:100%;border-collapse:collapse;font-size:13px}
+.type-table th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-3);font-weight:500;padding:8px 0;border-bottom:1px solid var(--hair)}
+.type-table td{padding:10px 0;border-bottom:1px solid var(--hair)}
+.type-table td:last-child{text-align:right;color:var(--ink-3);font-family:var(--mono);font-size:11px}
+.type-table tr:last-child td{border-bottom:0}
+.tokens{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.token-card{padding:20px}
+.spacing-row{display:flex;align-items:flex-end;gap:8px;height:70px;margin-top:14px}
+.spacing-row span{display:block;width:16px;border-radius:5px;background:linear-gradient(180deg,var(--accent-2),var(--accent));opacity:.9}
+.radius-row{display:flex;gap:10px;margin-top:14px}
+.radius-row span{width:46px;height:46px;background:var(--glass-strong);border:1px solid var(--stroke);display:grid;place-items:center;font-family:var(--mono);font-size:9px;color:var(--ink-3)}
+.glass-samples{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.glass-samples div{height:64px;border-radius:14px;display:grid;place-items:center;font-family:var(--mono);font-size:9px;color:var(--ink-3)}
+.component-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.specimen{padding:20px}
+.specimen h4{margin:0 0 4px;font-size:15px}
+.specimen p{margin:0 0 16px;font-size:12px;color:var(--ink-3)}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:38px;padding:8px 14px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass);color:var(--ink-2);font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--inset);transition:transform .15s ease,background .15s ease}
+.chip:hover{transform:translateY(-1px)}
+.chip.is-active{color:#fff;background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent}
+html[data-theme="dark"] .chip.is-active{color:#08111f}
+.seg{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--glass-soft);border:1px solid var(--hair);box-shadow:inset 0 1px 4px rgba(24,43,63,.08)}
+.seg button{flex:1;min-height:38px;border:0;border-radius:11px;background:transparent;color:var(--ink-2);font-size:13px;font-weight:650;cursor:pointer}
+.seg button.is-active{background:var(--glass-strong);color:var(--ink);border:1px solid var(--stroke);box-shadow:var(--shadow-soft)}
+.inputbar{display:flex;align-items:center;gap:8px;padding:6px;border-radius:18px;background:var(--glass);border:1px solid var(--stroke);box-shadow:inset 0 1px 6px rgba(24,43,63,.08)}
+.inputbar .ph{flex:1;color:var(--ink-3);font-size:14px;padding:8px 6px}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--stroke);background:var(--glass-strong);color:var(--accent);flex:0 0 auto}
+.icon-btn svg{width:18px;height:18px}
+.icon-btn--accent{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff;border-color:transparent}
+html[data-theme="dark"] .icon-btn--accent{color:#08111f}
+.bubbles{display:flex;flex-direction:column;gap:10px}
+.bubble{max-width:84%;padding:10px 12px;border-radius:18px;font-size:13px;line-height:1.45}
+.bubble--user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
+.bubble--bot{align-self:flex-start;background:var(--glass-strong);border:1px solid var(--stroke);color:var(--ink);border-bottom-left-radius:6px}
+.bubble small{display:block;margin-top:6px;font-size:10px;opacity:.68}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:40px;padding:9px 16px;border-radius:13px;border:1px solid var(--stroke);background:var(--glass);font-size:13px;font-weight:650;cursor:pointer}
+.btn--primary{background:var(--accent);border-color:transparent;color:#fff}
+.btn--soft{background:rgba(184,92,74,.12);border-color:rgba(184,92,74,.25);color:var(--coral)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.state-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.state{padding:14px;border-radius:16px;background:var(--glass-soft);border:1px solid var(--hair);min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;font-size:11px;color:var(--ink-3)}
+.state b{font-size:12px;color:var(--ink-2)}
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid var(--hair);border-top-color:var(--accent);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.phones-wrap{position:relative}
+.phones{display:flex;gap:18px;overflow-x:auto;padding:8px 4px 18px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.phone{flex:0 0 272px;width:272px;padding:7px;border-radius:40px;background:linear-gradient(160deg,rgba(255,255,255,.78),rgba(255,255,255,.28));border:1px solid var(--stroke);box-shadow:0 26px 60px rgba(84,116,170,.18),inset 0 1px 0 rgba(255,255,255,.7);scroll-snap-align:start}
+html[data-theme="dark"] .phone{background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));box-shadow:0 26px 60px rgba(0,0,0,.44),inset 0 1px 0 rgba(255,255,255,.12)}
+.phone__screen{position:relative;height:560px;border-radius:34px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.phone__screen::before{content:"";position:absolute;inset:0;background:radial-gradient(55% 38% at 12% 4%,rgba(157,196,255,.62),transparent 64%),radial-gradient(40% 30% at 96% 10%,rgba(214,190,255,.38),transparent 66%),radial-gradient(46% 34% at 88% 94%,rgba(168,240,220,.42),transparent 64%)}
+html[data-theme="dark"] .phone__screen::before{background:radial-gradient(55% 38% at 12% 4%,rgba(56,110,220,.34),transparent 64%),radial-gradient(40% 30% at 96% 10%,rgba(120,80,220,.22),transparent 66%),radial-gradient(46% 34% at 88% 94%,rgba(20,120,110,.20),transparent 64%)}
+.phone__status{position:relative;display:flex;justify-content:space-between;padding:12px 16px 2px;font-size:9px;font-weight:700}
+.phone__island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:64px;height:18px;border-radius:999px;background:#0b0f16;opacity:.9}
+.phone__body{position:relative;flex:1;padding:8px 12px 8px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.phone__caption{margin:10px 2px 0;display:flex;justify-content:space-between;align-items:baseline}
+.phone__caption b{font-size:13px}
+.phone__caption span{font-size:10px;color:var(--ink-3);font-family:var(--mono)}
+.phone__tabbar{position:relative;margin:0 8px 8px;padding:6px;border-radius:22px;display:flex;justify-content:space-around;align-items:center;background:var(--glass-strong);border:1px solid var(--stroke);box-shadow:var(--shadow-soft),var(--inset)}
+.phone__tabbar span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:7px;color:var(--ink-3);font-weight:650}
+.phone__tabbar svg{width:15px;height:15px}
+.phone__tabbar .active{color:var(--accent)}
+.phone__tabbar .active svg{stroke-width:2.1}
+.mini-head{display:flex;align-items:center;gap:8px;padding:2px 2px 0}
+.mini-head h3{margin:0;font-size:14px;font-weight:750;letter-spacing:-.01em}
+.mini-head p{margin:0;font-size:8px;color:var(--ink-3)}
+.mini-head .spacer{flex:1}
+.mini-icon{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--glass-strong);border:1px solid var(--stroke);color:var(--ink-2)}
+.mini-icon svg{width:12px;height:12px}
+.mini-card{border-radius:16px;background:var(--glass);border:1px solid var(--stroke);box-shadow:var(--shadow-soft),var(--inset);padding:10px}
+.mini-card--weather{background:linear-gradient(135deg,#2F4C8C,#3B82F6);color:#fff;border-color:rgba(255,255,255,.22)}
+.mini-card--weather .w-top{display:flex;justify-content:space-between;align-items:flex-start}
+.mini-card--weather .w-temp{font-size:30px;line-height:1;font-weight:750;letter-spacing:-.04em}
+.mini-card--weather .w-city{font-size:9px;opacity:.82}
+.mini-card--weather .w-icon{width:38px;height:38px;color:#FFD98A}
+.mini-card--weather .w-meta{margin-top:8px;display:flex;gap:8px;font-size:8px;opacity:.82}
+.mini-row{display:flex;align-items:center;gap:8px}
+.mini-row + .mini-row{margin-top:7px}
+.mini-sq{width:26px;height:26px;border-radius:8px;background:rgba(59,130,246,.12);display:grid;place-items:center;color:var(--accent)}
+.mini-sq svg{width:13px;height:13px}
+.mini-title{font-size:9px;font-weight:700}
+.mini-sub{font-size:7px;color:var(--ink-3)}
+.mini-right{margin-left:auto;text-align:right;font-size:8px;font-weight:700}
+.up{color:var(--up)}.down{color:var(--down)}
+.mini-tag{font-size:7px;padding:3px 6px;border-radius:999px;background:rgba(59,130,246,.12);color:var(--accent);font-weight:650}
+.mini-music{display:flex;align-items:center;gap:9px}
+.mini-art{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent-2),var(--accent));display:grid;place-items:center;color:#fff}
+.mini-art svg{width:16px;height:16px}
+.mini-progress{height:3px;border-radius:2px;background:var(--hair);margin-top:7px;position:relative}
+.mini-progress i{position:absolute;left:0;top:0;bottom:0;width:42%;border-radius:2px;background:var(--accent)}
+.mini-progress b{position:absolute;left:42%;top:50%;width:7px;height:7px;border-radius:50%;background:var(--orange);transform:translate(-50%,-50%)}
+.chat-list{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.chat-bubble{max-width:86%;padding:8px 10px;border-radius:14px;font-size:9px;line-height:1.45}
+.chat-bubble--bot{background:var(--glass-strong);border:1px solid var(--stroke);align-self:flex-start;border-bottom-left-radius:4px}
+.chat-bubble--user{background:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.chat-card{margin-top:7px;padding:7px;border-radius:11px;background:var(--glass-soft);border:1px solid var(--hair);display:flex;align-items:center;gap:7px}
+.chat-card .mini-sq{width:22px;height:22px}
+.chat-card b{font-size:8px;display:block}
+.chat-card span{font-size:7px;color:var(--ink-3)}
+.chat-time{font-size:7px;color:var(--ink-3);text-align:center;margin-top:2px}
+.composer{display:flex;align-items:center;gap:5px;padding:5px;border-radius:16px;background:var(--glass);border:1px solid var(--stroke);box-shadow:inset 0 1px 4px rgba(24,43,63,.08);margin-top:auto}
+.composer .ph{flex:1;font-size:10px;color:var(--ink-3)}
+.composer .icon-btn{width:30px;height:30px}
+.composer .icon-btn svg{width:12px;height:12px}
+.mini-chips{display:flex;gap:5px;overflow:hidden;padding:2px 0}
+.mini-chip{flex:0 0 auto;min-height:24px;padding:4px 9px;border-radius:999px;background:var(--glass);border:1px solid var(--stroke);font-size:8px;font-weight:650;color:var(--ink-2);display:flex;align-items:center}
+.mini-chip.active{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff;border-color:transparent}
+html[data-theme="dark"] .mini-chip.active{color:#08111f}
+.feature-card{padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(59,130,246,.16),rgba(103,199,255,.18));border:1px solid var(--stroke)}
+.feature-card b{display:block;font-size:11px;line-height:1.35;margin-bottom:6px}
+.feature-card span{font-size:7px;color:var(--ink-3)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid-card{min-height:78px;padding:9px;border-radius:13px;border:1px solid var(--stroke);background:var(--glass);display:flex;flex-direction:column;justify-content:space-between}
+.grid-card b{font-size:8px;line-height:1.4;font-weight:650}
+.grid-card span{font-size:7px;color:var(--ink-3)}
+.tint-blue{background:rgba(59,130,246,.13)}
+.tint-warm{background:rgba(168,119,64,.15)}
+.tint-coral{background:rgba(184,92,74,.13)}
+.tint-slate{background:rgba(90,103,122,.13)}
+.ring-card{display:flex;gap:12px;align-items:center}
+.ring{width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--accent) 0 68%,var(--hair) 68% 100%);display:grid;place-items:center;flex:0 0 auto}
+.ring::before{content:"68%";width:48px;height:48px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:750}
+.ring-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;flex:1}
+.ring-stats b{display:block;font-size:12px;line-height:1.1}
+.ring-stats span{font-size:7px;color:var(--ink-3)}
+.group-label{display:flex;align-items:center;gap:5px;font-size:8px;font-weight:700;color:var(--accent);padding:2px 0}
+.group-label--journal{color:var(--journal)}
+.check-row{display:flex;align-items:center;gap:7px;font-size:8px;padding:5px 0}
+.check{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--ink-3);flex:0 0 auto}
+.check.done{border-color:var(--accent);background:var(--accent);position:relative}
+.check.done::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:7px;border-right:1.5px solid #fff;border-bottom:1.5px solid #fff;transform:rotate(40deg)}
+.phone--call .phone__screen{background:#071019}
+.phone--call .phone__screen::before{background:radial-gradient(60% 50% at 50% 38%,rgba(50,110,220,.35),transparent 68%),radial-gradient(40% 30% at 80% 80%,rgba(150,80,200,.18),transparent 70%)}
+.call-top{display:flex;align-items:center;justify-content:space-between;padding:2px 4px;color:#fff}
+.call-top b{font-size:12px}
+.call-top span{font-size:8px;opacity:.6;display:block}
+.call-orb{position:relative;width:190px;height:190px;margin:26px auto 10px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#7BC6FF,#3B82F6 42%,#1B3A78 78%);box-shadow:0 0 70px rgba(59,130,246,.45),inset 0 0 30px rgba(255,255,255,.25)}
+.call-orb::before{content:"";position:absolute;inset:16px;border-radius:50%;background:radial-gradient(circle at 64% 70%,rgba(255,255,255,.32),transparent 55%);filter:blur(8px)}
+.call-orb::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(138,224,255,.28)}
+.call-caption{text-align:center;color:#fff;margin-top:18px}
+.call-caption b{font-size:11px;display:block;margin-bottom:5px}
+.call-caption span{font-size:9px;color:rgba(255,255,255,.66)}
+.call-controls{display:flex;justify-content:center;gap:12px;margin-top:auto;padding-bottom:12px}
+.call-controls .icon-btn{width:36px;height:36px;background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.16);color:#fff}
+.call-controls .end{background:#E85557;border-color:transparent;color:#fff}
+.motion-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.motion-card{padding:20px}
+.motion-card b{display:block;font-size:15px;margin-bottom:4px}
+.motion-card span{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.motion-card p{margin:8px 0 0;font-size:12px;color:var(--ink-2)}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.rules-col{padding:22px}
+.rules-col h3{margin:0 0 14px;font-size:16px;display:flex;align-items:center;gap:8px}
+.rules-col ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.rules-col li{display:flex;gap:9px;font-size:13px;color:var(--ink-2)}
+.rules-col li::before{content:"";width:16px;height:16px;border-radius:50%;flex:0 0 auto;margin-top:1px}
+.rules-col--do li::before{background:rgba(42,174,119,.16);box-shadow:inset 0 0 0 1px rgba(42,174,119,.5)}
+.rules-col--dont li::before{background:rgba(232,85,87,.14);box-shadow:inset 0 0 0 1px rgba(232,85,87,.45)}
+.checklist{display:grid;grid-template-columns:1fr 1fr;gap:10px 28px;padding:22px}
+.checklist label{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink-2)}
+.checklist input{appearance:none;width:18px;height:18px;border-radius:6px;border:1px solid var(--stroke);background:var(--glass);margin-top:1px;flex:0 0 auto}
+.checklist input:checked{background:var(--accent);border-color:transparent}
+.checklist input:checked::after{content:"";display:block;width:4px;height:8px;margin:2px auto;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(40deg)}
+footer{max-width:var(--max);margin:0 auto;padding:26px 24px 50px;border-top:1px solid var(--hair);color:var(--ink-3);font-size:12px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media (min-width:1180px){
+  .phones{gap:14px}
+  .phone{flex:0 0 224px;width:224px}
+  .phone__screen{height:486px}
+}
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr}.principles{grid-template-columns:1fr 1fr}.color-layout,.type-layout{grid-template-columns:1fr}
+  .tokens{grid-template-columns:1fr 1fr}.component-grid{grid-template-columns:1fr}.motion-grid{grid-template-columns:1fr}
+  .rules{grid-template-columns:1fr}.checklist{grid-template-columns:1fr}.topbar__nav{display:none}
+}
+@media (max-width:560px){
+  main{padding:0 16px 60px}.topbar{padding:12px 16px}.principles,.tokens,.palette-grid{grid-template-columns:1fr}
+  .hero h1{font-size:40px}.state-grid{grid-template-columns:1fr}.phone{flex-basis:248px;width:248px}.phone__screen{height:520px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation-duration:.001ms!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-whale" viewBox="0 0 64 64">
+    <path d="M8 35c0-9.4 8.4-17 19.2-17 8.3 0 14.8 4.1 18.3 11 2 3.8 5.1 6 9 6-2.2 5-6.2 8-11.4 8-2.7 0-5.1-1-7.2-3-3 4.2-8 6.6-14 6.6C13.5 46.6 8 41.7 8 35Z" fill="currentColor"/>
+    <path d="M51.5 36.2c3.7-2.7 6-5.9 7.1-9.8 2.2 4.2 2.1 8.8-.2 12.7-1.4 2.3-3.7 3.8-6.6 4 1.3-2.2 1.2-4.6-.3-6.9Z" fill="currentColor" opacity=".62"/>
+    <circle cx="24.5" cy="31.5" r="2.2" fill="var(--bg)"/>
+    <path d="M17.5 23.5c3-3.4 7.2-5.2 11.8-5.4" stroke="var(--bg)" stroke-width="1.8" stroke-linecap="round" opacity=".34"/>
+    <path d="M30 13c1.3-2.3 3.6-3.8 6.4-4.2M30 13c-.4-2.7.5-5 2.6-6.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".45"/>
+  </symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.4v2.2M12 19.4v2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M2.4 12h2.2M19.4 12h2.2M4.8 19.2l1.6-1.6M17.6 6.4l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.4c0 3.9-3.6 7-8 7-1 0-2-.2-2.9-.5L5 19l.8-3.2A6.5 6.5 0 0 1 4 11.4c0-3.9 3.6-7 8-7s8 3.1 8 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="4" width="6" height="6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="14" width="6" height="6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="6" height="6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M7 4.5h10A2.5 2.5 0 0 1 19.5 7v10A2.5 2.5 0 0 1 17 19.5H7A2.5 2.5 0 0 1 4.5 17V7A2.5 2.5 0 0 1 7 4.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19.1 13.6c.1-.5.1-1.1 0-1.6l1.7-1.3-1.7-2.9-2 .8c-.4-.3-.9-.6-1.4-.8l-.3-2.1h-3.4l-.3 2.1c-.5.2-1 .5-1.4.8l-2-.8-1.7 2.9 1.7 1.3c-.1.5-.1 1.1 0 1.6l-1.7 1.3 1.7 2.9 2-.8c.4.3.9.6 1.4.8l.3 2.1h3.4l.3-2.1c.5-.2 1-.5 1.4-.8l2 .8 1.7-2.9-1.7-1.3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.2 4.8 8.6 4c.5-.2 1 .1 1.2.6l1.2 2.8c.2.4 0 .9-.3 1.2l-1.4 1.2c.8 1.7 2.2 3.1 3.9 3.9l1.2-1.4c.3-.3.8-.5 1.2-.3l2.8 1.2c.5.2.8.7.6 1.2l-.8 2.4c-.2.6-.8 1-1.4.9C10.6 16.9 5.1 11.4 4.3 5.9c-.1-.5.3-1 .9-1.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10.5v3M8 6.5v11M12 4v16M16 7.5v9M20 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l9-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.8" cy="18" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="15.8" cy="16" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-suncloud" viewBox="0 0 24 24"><path d="M8.5 9.5a3.2 3.2 0 0 1 6.1 1.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M6.5 15.8a3 3 0 0 1 .2-6 4.2 4.2 0 0 1 7.9 1.1 3.2 3.2 0 0 1-.1 6.4H6.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 4.2V2.8M4.9 5.6 3.9 4.6M12.9 5.6l1-1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevrondown" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18" cy="12" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="4" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v16H7.5A2.5 2.5 0 0 0 5 21.5v-16Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand__mark"><svg><use href="#i-whale"/></svg></div>
+    <div><div class="brand__name">鲸 · GameMate</div><div class="brand__sub">Design System / 2026.12</div></div>
+  </div>
+  <div class="topbar__spacer"></div>
+  <nav class="topbar__nav" aria-label="设计板导航">
+    <a href="#principles">原则</a><a href="#color">色彩</a><a href="#type">字体</a><a href="#tokens">基准</a><a href="#components">组件</a><a href="#pages">页面</a><a href="#rules">规则</a>
+  </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换浅色/深色模式" aria-pressed="false">
+    <svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg>
+  </button>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero__copy">
+      <div class="eyebrow">Product Design Language</div>
+      <h1>把一天，收进<br><em>一片深海。</em></h1>
+      <p class="hero__lead">鲸不是工具箱，是一个住在手机里的个人助手。深海蓝给安静，玻璃给层次，暖色给温度；四个页面，回答今天、问问鲸、看看新鲜事、记下走过的路。</p>
+      <div class="hero__meta">
+        <span class="badge badge--accent"><span class="dot"></span> Glassmorphism</span>
+        <span class="badge">Soft UI</span><span class="badge">iOS 17+</span><span class="badge">Light / Dark</span><span class="badge">Dynamic Type</span>
+      </div>
+    </div>
+    <div class="hero__panel glass">
+      <div class="hero__whale"><svg width="132" height="132"><use href="#i-whale"/></svg></div>
+      <div><h3>深海鲸 · 玻璃 Soft UI</h3><p>冷蓝极光底，半透明白卡片，细描边和轻阴影。玻璃只负责层次，不抢内容。</p></div>
+      <div class="hero__foot"><div class="hero__chips"><span class="badge">安静</span><span class="badge">一眼可用</span><span class="badge">有温度</span></div><span class="badge">v1.0</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="principles">
+    <div class="eyebrow">01 / Principles</div><h2>四个设计原则</h2>
+    <p class="section__lead">所有页面、组件和动效都从这四个词出发。冲突时，优先保证安静和可用，再谈风格。</p>
+    <div class="principles">
+      <article class="principle glass"><div class="principle__icon"><svg><use href="#i-moon"/></svg></div><span class="principle__no">01</span><h3>安静</h3><p>背景有颜色，但不抢内容。一个屏最多一个视觉主角，玻璃不叠玻璃。</p></article>
+      <article class="principle glass"><div class="principle__icon"><svg><use href="#i-search"/></svg></div><span class="principle__no">02</span><h3>一眼可用</h3><p>第一屏回答一个问题。能看到状态，也能顺手完成下一步。</p></article>
+      <article class="principle glass"><div class="principle__icon"><svg><use href="#i-sun"/></svg></div><span class="principle__no">03</span><h3>有温度</h3><p>深海蓝做主色，暖棕、珊瑚、橙只做点缀；不出现紫色、薄荷、薰衣草。</p></article>
+      <article class="principle glass"><div class="principle__icon"><svg><use href="#i-phone"/></svg></div><span class="principle__no">04</span><h3>原生手感</h3><p>系统字体、SF Symbols、44pt 热区、Dynamic Type、Reduce Motion。</p></article>
+    </div>
+  </section>
+
+  <section class="section" id="color">
+    <div class="eyebrow">02 / Color</div><h2>深海蓝，暖色点缀</h2>
+    <p class="section__lead">主色是蓝，不是紫。语义色只承担状态：日记暖棕、高优先级珊瑚、音乐橙、行情红绿。玻璃上的文字按合成后的底色检查对比度。</p>
+    <div class="color-layout">
+      <div class="glass card">
+        <div class="card__label">Palette · Light</div>
+        <div class="palette-grid">
+          <div class="swatch" style="background:#3B82F6"><small>accent</small><b>#3B82F6</b></div>
+          <div class="swatch" style="background:#67C7FF"><small>accent alt</small><b>#67C7FF</b></div>
+          <div class="swatch" style="background:#2F4C8C"><small>deep blue</small><b>#2F4C8C</b></div>
+          <div class="swatch" style="background:#A87740"><small>journal</small><b>#A87740</b></div>
+          <div class="swatch" style="background:#B85C4A"><small>coral</small><b>#B85C4A</b></div>
+          <div class="swatch" style="background:#F27A3A"><small>orange</small><b>#F27A3A</b></div>
+          <div class="swatch" style="background:#5A677A"><small>slate</small><b>#5A677A</b></div>
+          <div class="swatch" style="background:#C47612"><small>warning</small><b>#C47612</b></div>
+          <div class="swatch swatch--light" style="background:#F4F8FF"><small>base</small><b>#F4F8FF</b></div>
+        </div>
+        <div class="card__label" style="margin-top:22px">Palette · Dark</div>
+        <div class="palette-grid">
+          <div class="swatch" style="background:#6BB6FF;color:#08111f"><small>accent</small><b>#6BB6FF</b></div>
+          <div class="swatch" style="background:#8AE0FF;color:#08111f"><small>accent alt</small><b>#8AE0FF</b></div>
+          <div class="swatch" style="background:#7F9CE0;color:#08111f"><small>deep blue</small><b>#7F9CE0</b></div>
+          <div class="swatch" style="background:#D2A36D;color:#08111f"><small>journal</small><b>#D2A36D</b></div>
+          <div class="swatch" style="background:#E08A78;color:#08111f"><small>coral</small><b>#E08A78</b></div>
+          <div class="swatch" style="background:#FF965C;color:#08111f"><small>orange</small><b>#FF965C</b></div>
+          <div class="swatch" style="background:#A5B2C6;color:#08111f"><small>slate</small><b>#A5B2C6</b></div>
+          <div class="swatch" style="background:#FFBA5C;color:#08111f"><small>warning</small><b>#FFBA5C</b></div>
+          <div class="swatch" style="background:#0C1220"><small>base</small><b>#0C1220</b></div>
+        </div>
+        <div class="contrast-note"><b>待优化</b>：选中 chip 浅蓝端 #67C7FF 上的白字约 1.9:1，低于 AA。正式版建议改为 accent → deepBlue 渐变，或浅色端改用深色文字。</div>
+      </div>
+      <div class="glass card">
+        <div class="card__label">Semantic Roles</div>
+        <div class="semantic">
+          <div class="semantic__row"><span class="semantic__dot" style="background:var(--accent)"></span><span class="semantic__name">accent</span><span class="semantic__use">主操作 / 链接 / 选中</span></div>
+          <div class="semantic__row"><span class="semantic__dot" style="background:var(--journal)"></span><span class="semantic__name">journal</span><span class="semantic__use">日记 / 摘抄 / 暖卡</span></div>
+          <div class="semantic__row"><span class="semantic__dot" style="background:var(--coral)"></span><span class="semantic__name">coral</span><span class="semantic__use">高优先级 / 热度</span></div>
+          <div class="semantic__row"><span class="semantic__dot" style="background:var(--orange)"></span><span class="semantic__name">orange</span><span class="semantic__use">音乐 / 少量点缀</span></div>
+          <div class="semantic__row"><span class="semantic__dot" style="background:var(--deep)"></span><span class="semantic__name">deepBlue</span><span class="semantic__use">天气 / 引用 / 深色卡</span></div>
+          <div class="semantic__row"><span class="semantic__dot" style="background:var(--slate)"></span><span class="semantic__name">slate</span><span class="semantic__use">雾 / 中性大卡</span></div>
+          <div class="semantic__row"><span class="semantic__dot" style="background:var(--warning)"></span><span class="semantic__name">warning</span><span class="semantic__use">错误 / 逾期 / 失败</span></div>
+          <div class="semantic__row"><span class="semantic__dot" style="background:var(--up)"></span><span class="semantic__name">up / down</span><span class="semantic__use">红涨绿跌，仅行情</span></div>
+        </div>
+        <div class="card__label" style="margin-top:22px">Text</div>
+        <div style="display:grid;gap:8px;font-size:13px">
+          <div style="color:var(--ink)">primary · 标题与正文 #182B3F / #EAF2FF</div>
+          <div style="color:var(--ink-2)">secondary · 74% · 副标题与次级信息</div>
+          <div style="color:var(--ink-3)">tertiary · 65% / 60% · 时间与脚注</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="type">
+    <div class="eyebrow">03 / Typography</div><h2>系统字体，层级清楚</h2>
+    <p class="section__lead">英文与数字用 SF Pro，中文用 PingFang SC，大数字用 SF Pro Rounded。不引入自定义中文字体，保证 Dynamic Type 和中文回退稳定。</p>
+    <div class="type-layout">
+      <div class="glass type-spec">
+        <div class="card__label">Specimen</div><div class="hero-num">18°</div>
+        <div class="h1">奋斗的年轻人</div><div class="meta">12月2日 星期三 · 今天有 3 件到期</div>
+        <div class="h2">今天适合跑步吗？</div>
+        <div class="body">傍晚 18°，有风。适合慢跑 30 分钟，记得带一件薄外套。你已经连续三天完成待办了。</div>
+        <div class="meta" style="margin-top:14px">数字使用 tabular numerals，价格、涨跌、时间保持对齐。</div>
+      </div>
+      <div class="glass card">
+        <div class="card__label">Scale</div>
+        <table class="type-table">
+          <thead><tr><th>Token</th><th>用途</th><th>Size</th></tr></thead>
+          <tbody>
+            <tr><td>hero</td><td>温度 / 股价</td><td>52 · Rounded</td></tr>
+            <tr><td>display</td><td>页面大标题</td><td>28 · Bold</td></tr>
+            <tr><td>title2</td><td>区块标题</td><td>22 · Semibold</td></tr>
+            <tr><td>headline</td><td>列表标题</td><td>17 · Semibold</td></tr>
+            <tr><td>body</td><td>正文 / 聊天</td><td>17 · Regular</td></tr>
+            <tr><td>footnote</td><td>时间 / 脚注</td><td>13 · Regular</td></tr>
+            <tr><td>caption</td><td>标签</td><td>12 · Regular</td></tr>
+            <tr><td>caption2</td><td>极小标签</td><td>11 · Regular</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="tokens">
+    <div class="eyebrow">04 / Tokens</div><h2>4pt 栅格，玻璃配方</h2>
+    <p class="section__lead">间距 4/8/12/16/24/32，圆角 12–34。玻璃用半透明白、细描边和轻阴影；内凹输入不叠 Material。</p>
+    <div class="tokens">
+      <div class="glass token-card"><div class="card__label">Spacing</div>
+        <div class="spacing-row"><span style="height:8px"></span><span style="height:16px"></span><span style="height:24px"></span><span style="height:32px"></span><span style="height:48px"></span><span style="height:64px"></span></div>
+        <p class="card__text" style="margin-top:10px">4 · 8 · 12 · 16 · 24 · 32</p>
+      </div>
+      <div class="glass token-card"><div class="card__label">Radius</div>
+        <div class="radius-row"><span style="border-radius:12px">12</span><span style="border-radius:16px">16</span><span style="border-radius:20px">20</span><span style="border-radius:24px">24</span><span style="border-radius:30px">30</span></div>
+        <p class="card__text" style="margin-top:10px">小控件 12 · 行 16 · 聊天 18 · 大卡 24 · sheet 30</p>
+      </div>
+      <div class="glass token-card"><div class="card__label">Glass Recipe</div>
+        <div class="glass-samples">
+          <div style="background:rgba(255,255,255,.52);border:1px solid rgba(255,255,255,.78)">fill 52%</div>
+          <div style="background:rgba(255,255,255,.74);border:1px solid rgba(255,255,255,.78)">strong 74%</div>
+          <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:var(--ink-3)">dark 7%</div>
+          <div style="background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.16);color:var(--ink-3)">dark 11%</div>
+        </div>
+        <p class="card__text" style="margin-top:10px">浅色白 52%/74%，深色白 7%/11%；描边 78%/16%。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="components">
+    <div class="eyebrow">05 / Components</div><h2>组件是同一套玻璃</h2>
+    <p class="section__lead">卡片、胶囊、分段、输入条、消息气泡共用一套玻璃和圆角；状态用颜色和文案说清楚。</p>
+    <div class="component-grid">
+      <div class="glass specimen"><h4>ChipBar</h4><p>选中渐变白字，未选中玻璃 + secondary 字；44pt 热区。</p>
+        <div class="chip-row" id="chipRow">
+          <button class="chip is-active" aria-pressed="true">游戏</button><button class="chip" aria-pressed="false">畅销</button><button class="chip" aria-pressed="false">Steam</button><button class="chip" aria-pressed="false">AI 科技</button><button class="chip" aria-pressed="false">微博</button>
+        </div>
+      </div>
+      <div class="glass specimen"><h4>SegmentedBar</h4><p>轨道内凹，选中块外凸；选项不超过 4 个。</p>
+        <div class="seg" id="seg"><button class="is-active">概况</button><button>经营</button><button>股东</button><button>行业</button></div>
+      </div>
+      <div class="glass specimen"><h4>Input Bar</h4><p>内凹胶囊；有文字时右侧变发送，空输入才显示「+」。</p>
+        <div class="inputbar"><span class="icon-btn"><svg><use href="#i-wave"/></svg></span><span class="ph">说点什么…</span><span class="icon-btn icon-btn--accent"><svg><use href="#i-send"/></svg></span></div>
+      </div>
+      <div class="glass specimen"><h4>Message</h4><p>用户 accent 实底，助手玻璃；短消息收缩，长消息换行。</p>
+        <div class="bubbles"><div class="bubble bubble--user">今天适合跑步吗？</div><div class="bubble bubble--bot">适合。傍晚 18° 有风，慢跑 30 分钟就好。<small>9:41</small></div></div>
+      </div>
+      <div class="glass specimen"><h4>Buttons</h4><p>主操作实底，次操作玻璃，破坏性用珊瑚；禁用降低强调。</p>
+        <div class="btn-row"><button class="btn btn--primary">开始对话</button><button class="btn">去设置</button><button class="btn btn--soft">删除</button><button class="btn" disabled>不可用</button></div>
+      </div>
+      <div class="glass specimen"><h4>States</h4><p>空、加载、错误都有下一步；错误靠近发生位置。</p>
+        <div class="state-grid">
+          <div class="state"><b>还没有足迹</b><span>在下面记一件待办</span></div>
+          <div class="state"><span class="spinner"></span><b>正在获取天气</b><span>马上就好</span></div>
+          <div class="state"><b style="color:var(--warning)">网络不太好</b><span>重试一次</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pages">
+    <div class="eyebrow">06 / Pages</div><h2>五个页面，一条时间线</h2>
+    <p class="section__lead">今天看状态，鲸问问题，发现看新鲜事，足迹记下走过的路；实时通话是全屏的沉浸态。</p>
+    <div class="phones-wrap"><div class="phones">
+      <div><div class="phone"><div class="phone__screen"><div class="phone__island"></div>
+        <div class="phone__status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="phone__body">
+          <div class="mini-head"><div><h3>奋斗的年轻人</h3><p>12月2日 星期三</p></div><div class="spacer"></div><span class="mini-icon"><svg><use href="#i-phone"/></svg></span><span class="mini-icon"><svg><use href="#i-gear"/></svg></span></div>
+          <div class="mini-card"><div class="mini-row"><span class="mini-sq"><svg><use href="#i-sun"/></svg></span><div><b class="mini-title">主动消息</b><div class="mini-sub">早间简报 · 08:00</div></div><span class="mini-tag">2 条</span></div></div>
+          <div class="mini-card mini-card--weather"><div class="w-top"><div><div class="w-city">上海 · 当前位置</div><div class="w-temp">18°</div></div><svg class="w-icon"><use href="#i-suncloud"/></svg></div><div class="w-meta"><span>体感 17°</span><span>东风 2 级</span><span>9° / 21°</span></div></div>
+          <div class="mini-card">
+            <div class="mini-row"><div><b class="mini-title">自选股</b><div class="mini-sub">行情 · 财经新闻</div></div><span class="mini-tag">3 只</span></div>
+            <div class="mini-row"><span class="mini-sq"><svg><use href="#i-search"/></svg></span><div><b class="mini-title">比亚迪</b><div class="mini-sub">sz002594</div></div><span class="mini-right up">+1.84%</span></div>
+            <div class="mini-row"><span class="mini-sq"><svg><use href="#i-book"/></svg></span><div><b class="mini-title">贵州茅台</b><div class="mini-sub">sh600519</div></div><span class="mini-right down">-0.62%</span></div>
+          </div>
+          <div class="mini-card"><div class="mini-music"><div class="mini-art"><svg><use href="#i-music"/></svg></div><div><b class="mini-title">听点什么</b><div class="mini-sub">Ambient Horizon</div></div><span class="mini-right">播放</span></div><div class="mini-progress"><i></i><b></b></div></div>
+        </div>
+        <div class="phone__tabbar"><span class="active"><svg><use href="#i-sun"/></svg>今天</span><span><svg><use href="#i-chat"/></svg>鲸</span><span><svg><use href="#i-grid"/></svg>发现</span><span><svg><use href="#i-note"/></svg>足迹</span></div>
+      </div></div><div class="phone__caption"><b>今天</b><span>01 / GLANCE</span></div></div>
+
+      <div><div class="phone"><div class="phone__screen"><div class="phone__island"></div>
+        <div class="phone__status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="phone__body">
+          <div class="mini-head"><div><h3>鲸</h3><p>在线 · 刚刚</p></div><div class="spacer"></div><span class="mini-icon"><svg><use href="#i-phone"/></svg></span><span class="mini-icon"><svg><use href="#i-more"/></svg></span></div>
+          <div class="chat-list">
+            <div class="chat-time">今天 9:40</div>
+            <div class="chat-bubble chat-bubble--user">今天适合跑步吗？</div>
+            <div class="chat-bubble chat-bubble--bot">适合。傍晚 18°，有风，慢跑 30 分钟就好。<div class="chat-card"><span class="mini-sq"><svg><use href="#i-suncloud"/></svg></span><div><b>上海 · 傍晚</b><span>18° · 东风 2 级</span></div></div></div>
+            <div class="chat-bubble chat-bubble--user">顺便帮我记一条待办</div>
+            <div class="chat-bubble chat-bubble--bot">记好了：晚上 8 点打副本。到点会提醒你。</div>
+          </div>
+          <div class="composer"><span class="icon-btn"><svg><use href="#i-wave"/></svg></span><span class="ph">说点什么…</span><span class="icon-btn icon-btn--accent"><svg><use href="#i-send"/></svg></span></div>
+        </div>
+        <div class="phone__tabbar"><span><svg><use href="#i-sun"/></svg>今天</span><span class="active"><svg><use href="#i-chat"/></svg>鲸</span><span><svg><use href="#i-grid"/></svg>发现</span><span><svg><use href="#i-note"/></svg>足迹</span></div>
+      </div></div><div class="phone__caption"><b>鲸</b><span>02 / ASK</span></div></div>
+
+      <div><div class="phone"><div class="phone__screen"><div class="phone__island"></div>
+        <div class="phone__status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="phone__body">
+          <div class="mini-head"><div><h3>发现</h3><p>资讯、榜单和热搜</p></div><div class="spacer"></div><span class="mini-icon"><svg><use href="#i-gear"/></svg></span></div>
+          <div class="mini-chips"><span class="mini-chip active">游戏</span><span class="mini-chip">畅销</span><span class="mini-chip">Steam</span><span class="mini-chip">AI 科技</span><span class="mini-chip">微博</span></div>
+          <div class="feature-card"><b>《星之卡比：跃然世界》将于 27 年 3 月 4 日发售</b><span>机核 · 10 分钟前</span></div>
+          <div class="two-col">
+            <div class="grid-card tint-blue"><b>Steam 周销量排行榜：赛博朋克 2077 登顶</b><span>机核 · 13 分钟前</span></div>
+            <div class="grid-card tint-warm"><b>开放世界生存游戏《沙丘：觉醒》免费资料片上线</b><span>机核 · 33 分钟前</span></div>
+            <div class="grid-card tint-coral"><b>悬疑冒险游戏《流光罪影》确定 2027 年秋季发售</b><span>机核 · 2 小时前</span></div>
+            <div class="grid-card tint-slate"><b>不止于流量曝光：国产游戏出海怎么被看懂？</b><span>机核 · 14 小时前</span></div>
+          </div>
+        </div>
+        <div class="phone__tabbar"><span><svg><use href="#i-sun"/></svg>今天</span><span><svg><use href="#i-chat"/></svg>鲸</span><span class="active"><svg><use href="#i-grid"/></svg>发现</span><span><svg><use href="#i-note"/></svg>足迹</span></div>
+      </div></div><div class="phone__caption"><b>发现</b><span>03 / BROWSE</span></div></div>
+
+      <div><div class="phone"><div class="phone__screen"><div class="phone__island"></div>
+        <div class="phone__status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="phone__body">
+          <div class="mini-head"><div><h3>足迹</h3><p>12月2日 星期三</p></div><div class="spacer"></div><span class="mini-icon"><svg><use href="#i-gear"/></svg></span></div>
+          <div class="mini-card ring-card"><div class="ring"></div><div class="ring-stats"><div><b>3</b><span>完成</span></div><div><b>2</b><span>待办</span></div><div><b>1</b><span>今日</span></div><div><b>4</b><span>日记</span></div></div></div>
+          <div class="mini-card"><div class="group-label"><svg width="10" height="10"><use href="#i-note"/></svg>待办 · 3</div><div class="check-row"><span class="check done"></span>晚上八点打副本</div><div class="check-row"><span class="check done"></span>给妈妈打电话</div><div class="check-row"><span class="check"></span>整理本周读书笔记</div></div>
+          <div class="mini-card"><div class="group-label group-label--journal"><svg width="10" height="10"><use href="#i-book"/></svg>日记 · 4</div><div class="check-row"><span class="mini-sq" style="width:18px;height:18px;border-radius:5px"><svg><use href="#i-book"/></svg></span><div><b class="mini-title">今天降温了</b><div class="mini-sub">傍晚散步，风有点凉。</div></div></div><div class="check-row"><span class="mini-sq" style="width:18px;height:18px;border-radius:5px"><svg><use href="#i-book"/></svg></span><div><b class="mini-title">周末计划</b><div class="mini-sub">想去海边，看看天气。</div></div></div></div>
+          <div class="composer"><span class="mini-chip active" style="min-height:26px">待办</span><span class="ph">记一件事…</span><span class="icon-btn icon-btn--accent"><svg><use href="#i-plus"/></svg></span></div>
+        </div>
+        <div class="phone__tabbar"><span><svg><use href="#i-sun"/></svg>今天</span><span><svg><use href="#i-chat"/></svg>鲸</span><span><svg><use href="#i-grid"/></svg>发现</span><span class="active"><svg><use href="#i-note"/></svg>足迹</span></div>
+      </div></div><div class="phone__caption"><b>足迹</b><span>04 / REMEMBER</span></div></div>
+
+      <div><div class="phone phone--call"><div class="phone__screen"><div class="phone__island"></div>
+        <div class="phone__status" style="color:#fff"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="phone__body">
+          <div class="call-top"><div><b>鲸</b><span>实时对话</span></div><span class="mini-icon" style="background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.16);color:#fff"><svg><use href="#i-chevrondown"/></svg></span></div>
+          <div class="call-orb"></div>
+          <div class="call-caption"><b>我在听…</b><span>今天有什么安排？</span></div>
+          <div class="call-controls"><span class="icon-btn"><svg><use href="#i-mic"/></svg></span><span class="icon-btn"><svg><use href="#i-note"/></svg></span><span class="icon-btn end"><svg><use href="#i-phone"/></svg></span></div>
+        </div>
+      </div></div><div class="phone__caption"><b>实时通话</b><span>05 / TALK</span></div></div>
+    </div></div>
+  </section>
+
+  <section class="section" id="motion">
+    <div class="eyebrow">07 / Motion</div><h2>动效只解释变化</h2>
+    <p class="section__lead">一个视图最多 1–2 个持续动画；流式滚动不加动画；Reduce Motion 下停止装饰性运动。</p>
+    <div class="motion-grid">
+      <div class="glass motion-card"><b>Spring</b><span>response 0.32 · damping 0.86</span><p>卡片、弹窗、页签切换。柔和但不拖沓。</p></div>
+      <div class="glass motion-card"><b>Fast</b><span>easeOut 0.15</span><p>按压、颜色、透明度。80–150ms 内给出反馈。</p></div>
+      <div class="glass motion-card"><b>Reduce Motion</b><span>系统设置优先</span><p>光球、黑胶、极光漂移停止或降频；内容仍可读。</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="rules">
+    <div class="eyebrow">08 / Rules</div><h2>Do / Don't</h2>
+    <p class="section__lead">这些是评审时最容易被指出的问题，也是这版设计系统要守住的底线。</p>
+    <div class="rules">
+      <div class="glass rules-col rules-col--do"><h3>这样做</h3><ul>
+        <li>一个屏只留一个视觉主角，其余信息降级。</li><li>玻璃只叠一层；浅色页面配浅色玻璃。</li><li>所有可点区域 ≥ 44pt，图标小但热区大。</li><li>错误靠近发生位置，并给下一步动作。</li><li>删除/清空有确认或 4 秒撤销。</li><li>大标题、正文跟随 Dynamic Type。</li><li>流式滚动静默跟底，不打断用户翻历史。</li>
+      </ul></div>
+      <div class="glass rules-col rules-col--dont"><h3>不要这样</h3><ul>
+        <li>紫色、薄荷、薰衣草做大面积主色。</li><li>玻璃卡片里再套 Material，导致发灰。</li><li>纯黑/纯白硬切，或荧光色点缀。</li><li>Emoji 当导航/设置图标。</li><li>8–9pt 正文，或灰字叠灰底。</li><li>只用颜色表达涨跌、优先级或错误。</li><li>每个 delta 都触发滚动动画；同一视图叠多层动效。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="section" id="checklist">
+    <div class="eyebrow">09 / Checklist</div><h2>交付前自检</h2>
+    <p class="section__lead">每次改完 UI，按这张表过一遍；浅色和深色都要单独看。</p>
+    <div class="glass checklist">
+      <label><input type="checkbox" checked>浅色/深色正文对比度 ≥ 4.5:1</label>
+      <label><input type="checkbox" checked>选中 chip、按钮、输入框在两种模式下可读</label>
+      <label><input type="checkbox" checked>所有触控目标 ≥ 44pt</label>
+      <label><input type="checkbox" checked>最大 Dynamic Type 不破版</label>
+      <label><input type="checkbox" checked>Reduce Motion 下装饰动画停止</label>
+      <label><input type="checkbox" checked>空/加载/错误/离线状态齐全</label>
+      <label><input type="checkbox" checked>删除/清空有确认或撤销</label>
+      <label><input type="checkbox" checked>滚动内容不被固定栏遮挡</label>
+      <label><input type="checkbox" checked>键盘弹起时输入框可见</label>
+      <label><input type="checkbox" checked>没有嵌套 Material、没有深色玻璃配浅色页</label>
+      <label><input type="checkbox" checked>没有紫色/薄荷/薰衣草默认色、没有 Emoji 图标</label>
+      <label><input type="checkbox" checked>VoiceOver 能读到图标按钮和滑杆值</label>
+    </div>
+  </section>
+</main>
+
+<footer><span>鲸 GameMate · Design System v1 · 2026.12</span><span>深海鲸 / Glassmorphism / Soft UI · iOS 17+</span></footer>
+
+<script>
+(function(){
+  const root=document.documentElement;
+  const toggle=document.getElementById('themeToggle');
+  const stored=localStorage.getItem('gamemate-design-theme');
+  if(stored==='dark'){root.dataset.theme='dark';toggle.setAttribute('aria-pressed','true');}
+  toggle.addEventListener('click',function(){
+    const dark=root.dataset.theme!=='dark';
+    root.dataset.theme=dark?'dark':'light';
+    toggle.setAttribute('aria-pressed',String(dark));
+    localStorage.setItem('gamemate-design-theme',dark?'dark':'light');
+  });
+  const chipRow=document.getElementById('chipRow');
+  chipRow.addEventListener('click',function(event){
+    const chip=event.target.closest('.chip'); if(!chip)return;
+    chipRow.querySelectorAll('.chip').forEach(function(item){
+      item.classList.toggle('is-active',item===chip);
+      item.setAttribute('aria-pressed',String(item===chip));
+    });
+  });
+  const seg=document.getElementById('seg');
+  seg.addEventListener('click',function(event){
+    const button=event.target.closest('button'); if(!button)return;
+    seg.querySelectorAll('button').forEach(function(item){item.classList.toggle('is-active',item===button);});
+  });
+})();
+</script>
+</body>
+</html>
