@@ -1,0 +1,138 @@
+name: GameMate
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: zh-Hans
+# Phase 3（feat/phase3-rag-inbox）说明：
+#   1. GameMate / GameMateShared / GameMateTests 三个 target 的 sources 都是**整目录**引用
+#      （XcodeGen 会生成 PBXFileSystemSynchronizedRootGroup），所以新增的
+#      GameMate/Services/Knowledge/*.swift、GameMate/Services/Briefing/*.swift、
+#      GameMate/Views/Knowledge/*.swift、GameMate/Views/Briefing/*.swift 与
+#      GameMateTests/Knowledge*Tests.swift 等文件都不需要在这里逐个登记。
+#   2. sqlite3 / BackgroundTasks 都用系统 SDK 自带模块（`import SQLite3` / `import BackgroundTasks`），
+#      SDK 的 modulemap 自带 autolink，因此不需要额外 frameworks 依赖，也不引入任何第三方包。
+#   3. BGTaskSchedulerPermittedIdentifiers 是**数组**，无法用 INFOPLIST_KEY_* 表达，
+#      所以它写在 Support/Info.plist 里（INFOPLIST_FILE 指向该文件），与
+#      BriefingScheduler.taskIdentifier 严格保持一致。
+targets:
+  GameMate:
+    type: application
+    platform: iOS
+    sources:
+      - path: GameMate
+      - path: GameMateShared
+    dependencies:
+      - target: GameMateWidgets
+        embed: true
+      - target: GameMateShareExtension
+        embed: true
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: Support/GameMate.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        ENABLE_PREVIEWS: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: "Support/Info.plist"
+        INFOPLIST_KEY_CFBundleDisplayName: "鲸"
+        INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.entertainment"
+        INFOPLIST_KEY_NSAppleMusicUsageDescription: "需要读取音乐资料库，才能播放手机里已下载的歌曲。"
+        INFOPLIST_KEY_NSCalendarsUsageDescription: "用于把带截止时间的待办写入系统日历。"
+        INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription: "用于把带截止时间的待办写入系统日历。"
+        INFOPLIST_KEY_NSCameraUsageDescription: "用于拍一张照片发给「鲸」，或识别图中的文字。照片只在本机处理，不会自动上传。"
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "用于从相册选一张图片发给「鲸」，或识别图中的文字。只读取你主动选中的那张图。"
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "用于获取当前所在地的天气。"
+        INFOPLIST_KEY_NSMotionUsageDescription: "用于识别步行、跑步、骑行等运动状态，并在「足迹」里展示今日活动与久坐提醒。数据只保存在本机。"
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "用于语音输入，把你说的话转成文字发给助手。"
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "用于把语音转换成文字。"
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleLightContent
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
+        MARKETING_VERSION: 1.0
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.gamemate
+        SWIFT_STRICT_CONCURRENCY: minimal
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1,2"
+  GameMateWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: GameMateWidgets
+      - path: GameMateShared
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_ENTITLEMENTS: Support/GameMateWidgets.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: "Support/GameMateWidgets-Info.plist"
+        INFOPLIST_KEY_CFBundleDisplayName: "鲸小组件"
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+          - "@executable_path/../../Frameworks"
+        MARKETING_VERSION: 1.0
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.gamemate.widgets
+        PRODUCT_NAME: "$(TARGET_NAME)"
+        SKIP_INSTALL: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "GAMEMATE_WIDGET_EXTENSION $(inherited)"
+        SWIFT_STRICT_CONCURRENCY: minimal
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1,2"
+  GameMateShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: GameMateShareExtension
+      # 分享扩展只带真正用得到的共享文件；其余 GameMateShared 属于主 App / Widget，
+      # 里面有 App-only 类型，整目录编进来会让扩展编译失败。
+      - path: GameMateShared
+        includes:
+          - SharePayload.swift
+          - ShareInboxStore.swift
+          - ShareLinkHeuristics.swift
+          - GameMateDeepLink.swift
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_ENTITLEMENTS: Support/GameMateShareExtension.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: "Support/GameMateShareExtension-Info.plist"
+        INFOPLIST_KEY_CFBundleDisplayName: "分享给鲸"
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+          - "@executable_path/../../Frameworks"
+        MARKETING_VERSION: 1.0
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.gamemate.share
+        PRODUCT_NAME: "$(TARGET_NAME)"
+        SKIP_INSTALL: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "GAMEMATE_SHARE_EXTENSION $(inherited)"
+        SWIFT_STRICT_CONCURRENCY: minimal
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1,2"
+  GameMateTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: GameMateTests
+    dependencies:
+      - target: GameMate
+    settings:
+      base:
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.gamemate.tests
+        SWIFT_VERSION: 5.0
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/GameMate.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GameMate"
