@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鲸 · AI Agent 框架方案</title>
+<style>
+  /* —— 配色一：系统蓝（跟随 iOS 系统色） —— */
+  :root, html[data-palette="system"] {
+    --blue: #0A84FF;
+    --bg: #F2F2F7;
+    --nav: rgba(249,249,249,0.94);
+    --bar: #F9F9F9;
+    --group: #FFFFFF;
+    --recv: #E9E9EB;
+    --label: #000000;
+    --secondary: rgba(60,60,67,0.60);
+    --tertiary: rgba(60,60,67,0.30);
+    --sep: rgba(60,60,67,0.28);
+    --fill: rgba(120,120,128,0.12);
+    --fill2: rgba(120,120,128,0.16);
+    --green: #30B158;
+    --page: #DFE3EA;
+    --page-ink: #111111;
+    --map-a: #E9EFE7; --map-b: #DCE6DB; --map-line: rgba(255,255,255,0.90);
+  }
+  html[data-palette="system"][data-theme="dark"] {
+    --bg: #000000;
+    --nav: rgba(0,0,0,0.88);
+    --bar: #1C1C1E;
+    --group: #1C1C1E;
+    --recv: #26262A;
+    --label: #FFFFFF;
+    --secondary: rgba(235,235,245,0.60);
+    --tertiary: rgba(235,235,245,0.30);
+    --sep: rgba(84,84,88,0.62);
+    --fill: rgba(118,118,128,0.24);
+    --fill2: rgba(118,118,128,0.32);
+    --green: #32D74B;
+    --page: #0B0D12;
+    --page-ink: #F5F5F7;
+    --map-a: #232B24; --map-b: #1A201B; --map-line: rgba(120,132,145,0.26);
+  }
+
+  /* —— 配色二：深海鲸（墨蓝底，夜间陪伴） —— */
+  html[data-palette="deep"] {
+    --blue: #2E7EA8;
+    --bg: #EDF2F6;
+    --nav: rgba(244,248,251,0.94);
+    --bar: #F4F8FB;
+    --group: #FFFFFF;
+    --recv: #E3EBF1;
+    --label: #0B1A24;
+    --secondary: rgba(23,45,60,0.60);
+    --tertiary: rgba(23,45,60,0.30);
+    --sep: rgba(23,45,60,0.20);
+    --fill: rgba(40,80,105,0.10);
+    --fill2: rgba(40,80,105,0.16);
+    --green: #2E9E7E;
+    --page: #DEE6EC;
+    --page-ink: #0B1A24;
+    --map-a: #E4EDF2; --map-b: #D6E4EC; --map-line: rgba(255,255,255,0.85);
+  }
+  html[data-palette="deep"][data-theme="dark"] {
+    --blue: #4FA3D1;
+    --bg: #08131C;
+    --nav: rgba(8,19,28,0.92);
+    --bar: #0E1E2A;
+    --group: #10222F;
+    --recv: #162C3B;
+    --label: #E8F1F6;
+    --secondary: rgba(206,226,238,0.58);
+    --tertiary: rgba(206,226,238,0.32);
+    --sep: rgba(120,160,185,0.24);
+    --fill: rgba(120,170,200,0.14);
+    --fill2: rgba(120,170,200,0.22);
+    --green: #3DBE9C;
+    --page: #060E15;
+    --page-ink: #E8F1F6;
+    --map-a: #0F2230; --map-b: #0B1A24; --map-line: rgba(90,140,170,0.22);
+  }
+
+  /* —— 配色三：宣纸（暖白纸感，配文库与日记） —— */
+  html[data-palette="paper"] {
+    --blue: #A6402F;
+    --bg: #F6F1E6;
+    --nav: rgba(250,246,238,0.95);
+    --bar: #FAF6EE;
+    --group: #FFFDF8;
+    --recv: #E7DDC9;
+    --label: #241F1A;
+    --secondary: rgba(60,50,40,0.60);
+    --tertiary: rgba(60,50,40,0.32);
+    --sep: rgba(80,65,50,0.20);
+    --fill: rgba(90,70,50,0.09);
+    --fill2: rgba(90,70,50,0.14);
+    --green: #5A7A4E;
+    --page: #E7DFD0;
+    --page-ink: #241F1A;
+    --map-a: #EDE7D6; --map-b: #E4DCC7; --map-line: rgba(255,255,255,0.70);
+  }
+  html[data-palette="paper"][data-theme="dark"] {
+    --blue: #D2694F;
+    --bg: #14110D;
+    --nav: rgba(20,17,13,0.92);
+    --bar: #1B1712;
+    --group: #1E1914;
+    --recv: #28221B;
+    --label: #F3E9D9;
+    --secondary: rgba(235,222,203,0.58);
+    --tertiary: rgba(235,222,203,0.30);
+    --sep: rgba(150,125,95,0.22);
+    --fill: rgba(180,150,110,0.12);
+    --fill2: rgba(180,150,110,0.18);
+    --green: #8FAE73;
+    --page: #0C0A08;
+    --page-ink: #F3E9D9;
+    --map-a: #221C15; --map-b: #1A1510; --map-line: rgba(150,125,95,0.20);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 34px 28px 56px;
+    background: var(--page); color: var(--page-ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header.page { max-width: 1340px; margin: 0 auto 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+  header.page h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.02em; }
+  header.page p { margin: 0; font-size: 14px; opacity: .62; max-width: 680px; line-height: 1.6; }
+  .switches { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; flex: none; }
+  .switch { display: flex; gap: 4px; background: rgba(120,120,128,.18); padding: 4px; border-radius: 999px; }
+  .switch button { border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; padding: 6px 14px;
+                   border-radius: 999px; cursor: pointer; opacity: .65; white-space: nowrap; }
+  .switch button[aria-pressed="true"] { background: var(--page-ink); color: var(--page); opacity: 1;
+                                        box-shadow: 0 1px 3px rgba(0,0,0,.16); }
+  .palette-note { font-size: 12px; opacity: .55; margin: 8px 0 0; }
+
+  .stage { max-width: 1340px; margin: 0 auto; display: flex; gap: 26px; align-items: flex-start; flex-wrap: wrap; }
+  .phone-wrap { width: 372px; flex: none; }
+  .caption { font-size: 12px; opacity: .55; margin: 10px 4px 0; }
+  .phone { width: 372px; border-radius: 46px; padding: 10px; background: #0A0A0C; box-shadow: 0 22px 56px rgba(10,20,40,.26); }
+  .screen { position: relative; border-radius: 37px; overflow: hidden; background: var(--bg); color: var(--label);
+            height: 762px; display: flex; flex-direction: column; }
+
+  /* 状态栏 + 灵动岛 */
+  .statusbar { position: relative; flex: none; height: 50px; display: flex; align-items: center; justify-content: space-between;
+               padding: 0 30px 0 34px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .island { position: absolute; left: 50%; top: 9px; width: 108px; height: 31px; margin-left: -54px; border-radius: 16px; background: #000; }
+  .statusbar .right { display: flex; gap: 5px; align-items: center; }
+  .sig { display: flex; gap: 2px; align-items: flex-end; height: 11px; }
+  .sig i { width: 3px; background: currentColor; border-radius: 1px; }
+  .sig i:nth-child(1) { height: 4px; } .sig i:nth-child(2) { height: 6px; }
+  .sig i:nth-child(3) { height: 8px; } .sig i:nth-child(4) { height: 11px; }
+  .bat { width: 24px; height: 11px; border: 1.2px solid currentColor; border-radius: 3px; position: relative; opacity: .9; }
+  .bat::after { content: ""; position: absolute; inset: 1.5px; width: 72%; background: currentColor; border-radius: 1.5px; }
+
+  /* 导航栏 */
+  .nav { flex: none; height: 44px; display: flex; align-items: center; padding: 0 6px; position: relative;
+         border-bottom: 0.5px solid var(--sep); background: var(--nav); }
+  .nav .chev { width: 36px; height: 44px; display: grid; place-items: center; color: var(--blue); }
+  .nav .title { flex: 1; text-align: center; min-width: 0; }
+  .nav .title b { font-size: 17px; font-weight: 600; display: block; line-height: 20px; }
+  .nav .title span { font-size: 11px; color: var(--secondary); display: block; line-height: 13px; }
+  .nav .act { width: 44px; height: 44px; display: grid; place-items: center; color: var(--blue); }
+
+  /* 消息流（内容沉底，像 iMessage） */
+  .stream { flex: 1; min-height: 0; overflow: hidden; padding: 8px 12px 6px; display: flex; flex-direction: column;
+            justify-content: flex-end; gap: 2px; }
+  .divider { text-align: center; font-size: 11px; font-weight: 500; color: var(--secondary); padding: 8px 0 6px; }
+  .row { display: flex; gap: 6px; align-items: flex-end; }
+  .row.me { justify-content: flex-end; }
+  .row.bot .avatar { margin-bottom: 2px; }
+  .avatar { width: 26px; height: 26px; border-radius: 7px; flex: none; position: relative;
+            background: linear-gradient(180deg,#5CA0F2,#2E74C9); }
+  .avatar::before { content: ""; position: absolute; left: 50%; top: 20%; width: 15px; height: 15px; margin-left: -7.5px;
+                    border-radius: 50%; background: #DCEBFF; }
+  .avatar::after { content: ""; position: absolute; left: 50%; top: 34%; width: 8px; height: 2px; margin-left: -4px;
+                   border-radius: 1px; background: #12283F; box-shadow: 0 5px 0 0 #12283F; }
+  .bubble { max-width: 74%; padding: 6px 12px; border-radius: 18px; font-size: 17px; line-height: 1.29; letter-spacing: -0.01em; }
+  .bubble.me { background: var(--blue); color: #fff; border-bottom-right-radius: 5px; }
+  .bubble.bot { background: var(--recv); border-bottom-left-radius: 5px; }
+
+  .trace { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--secondary);
+           padding: 2px 0 1px 32px; }
+  .trace i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); flex: none; }
+
+  /* 卡片：统一在气泡下、左边对齐 */
+  .inset { margin-left: 32px; }
+  .mapcard { background: var(--group); border-radius: 14px; overflow: hidden; max-width: 286px; }
+  .mapcard .head { display: flex; align-items: center; gap: 5px; padding: 7px 11px; font-size: 12px; }
+  .mapcard .head .pin { width: 9px; height: 9px; border-radius: 50%; background: var(--blue);
+                        box-shadow: 0 0 0 3px rgba(10,132,255,.16); }
+  .mapcard .head em { font-style: normal; color: var(--secondary); margin-left: auto; }
+  .map { height: 92px; position: relative;
+         background-image:
+           linear-gradient(90deg, var(--map-line) 1.5px, transparent 1.5px),
+           linear-gradient(0deg, var(--map-line) 1.5px, transparent 1.5px),
+           linear-gradient(180deg, var(--map-a), var(--map-b));
+         background-size: 48px 48px, 48px 48px, 100% 100%; }
+  .map .pinmark { position: absolute; left: 50%; top: 40%; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%;
+                  background: var(--blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 22%, transparent); }
+  .mapcard .name { padding: 8px 11px 1px; font-size: 15px; font-weight: 600; }
+  .mapcard .addr { padding: 0 11px 8px; font-size: 12px; color: var(--secondary); }
+  .mapcard .open { border-top: 0.5px solid var(--sep); padding: 8px 11px; font-size: 14px; color: var(--blue);
+                   display: flex; justify-content: space-between; align-items: center; }
+
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; padding-top: 3px; }
+  .chip { font-size: 11px; color: var(--secondary); background: var(--fill); padding: 3px 8px; border-radius: 999px; }
+  .actions { display: flex; gap: 16px; font-size: 13px; color: var(--secondary); padding: 3px 0 2px; }
+
+  /* 输入条（iMessage 结构：+ / 输入框含麦克风 / 发送） */
+  .composer { flex: none; display: flex; align-items: flex-end; gap: 7px; padding: 7px 10px; border-top: 0.5px solid var(--sep);
+              background: var(--bar); }
+  .cbtn { width: 31px; height: 31px; border-radius: 50%; background: var(--fill2); display: grid; place-items: center;
+          color: var(--secondary); flex: none; margin-bottom: 1px; }
+  .cbtn.send { background: var(--blue); color: #fff; }
+  .field { flex: 1; min-height: 31px; border-radius: 17px; border: 0.5px solid var(--sep); background: var(--bg);
+           display: flex; align-items: center; gap: 6px; padding: 0 5px 0 12px; }
+  .field span { flex: 1; font-size: 16px; color: var(--tertiary); white-space: nowrap; overflow: hidden; }
+  .field .mic { width: 24px; height: 24px; display: grid; place-items: center; color: var(--secondary); }
+
+  /* 标签栏（系统样式：49pt + 发丝线 + 底部安全区） */
+  .tabbar { flex: none; height: 68px; padding: 6px 0 0; display: flex; background: var(--bar);
+            border-top: 0.5px solid var(--sep); }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px;
+         color: var(--secondary); }
+  .tab.on { color: var(--blue); }
+  .tab svg { width: 25px; height: 25px; }
+
+  /* 能力抽屉（分享面板的样子） */
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.30); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--group); border-radius: 12px 12px 0 0;
+           padding: 5px 14px 26px; }
+  .grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--fill2); margin: 0 auto 12px; }
+  .sheet h2 { font-size: 20px; font-weight: 700; margin: 0 0 14px; letter-spacing: -0.02em; }
+  .caps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 6px; }
+  .cap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .cap .ic { width: 58px; height: 58px; border-radius: 15px; display: grid; place-items: center; font-size: 22px;
+             color: #fff; font-weight: 600; }
+  .cap span { font-size: 11px; color: var(--label); text-align: center; line-height: 1.2; }
+
+  /* 会话列表（大标题 + 搜索 + 分组列表） */
+  .nav.large { height: 52px; border-bottom: 0; }
+  .nav.large .act { margin-left: auto; }
+  .bigtitle { flex: none; padding: 0 16px 8px; }
+  .bigtitle b { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 41px; }
+  .search { flex: none; margin: 0 16px 12px; height: 36px; border-radius: 10px; background: var(--fill);
+            display: flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 16px; color: var(--secondary); }
+  .list { flex: 1; min-height: 0; overflow: hidden; padding: 0 16px; }
+  .sect { font-size: 13px; font-weight: 600; color: var(--secondary); padding: 12px 4px 6px; }
+  .group { background: var(--group); border-radius: 10px; overflow: hidden; }
+  .conv { padding: 9px 14px; position: relative; }
+  .conv + .conv { border-top: 0.5px solid var(--sep); }
+  .conv .line { display: flex; align-items: baseline; gap: 6px; }
+  .conv b { font-size: 17px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+            white-space: nowrap; letter-spacing: -0.01em; }
+  .conv .time { font-size: 15px; color: var(--secondary); flex: none; }
+  .conv p { margin: 1px 0 0; font-size: 15px; color: var(--secondary); line-height: 1.3;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conv .unread { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); flex: none;
+                  display: inline-block; margin-right: 2px; }
+
+  /* 配色细节 */
+  html[data-palette="deep"][data-theme="dark"] .screen {
+    background: radial-gradient(130% 62% at 50% -6%, #123246 0%, #08131C 62%);
+  }
+  html[data-palette="deep"] .bubble.me { background: linear-gradient(180deg, #3E8FB8, #2A6E92); }
+  html[data-palette="deep"][data-theme="dark"] .bubble.me { background: linear-gradient(180deg, #3F8FBC, #2A6C95); }
+
+  html[data-palette="paper"] .screen { background: linear-gradient(180deg, #F8F4EA 0%, #F4EEE2 100%); }
+  html[data-palette="paper"][data-theme="dark"] .screen { background: linear-gradient(180deg, #17130F 0%, #120F0B 100%); }
+  html[data-palette="paper"] .nav .title b,
+  html[data-palette="paper"] .bigtitle b,
+  html[data-palette="paper"] .sheet h2,
+  html[data-palette="paper"] .bubble { font-family: "Songti SC", "STSong", "Noto Serif SC", serif; }
+  html[data-palette="paper"] .bubble { line-height: 1.38; letter-spacing: 0; }
+  html[data-palette="paper"] .cap .ic { filter: saturate(.6) sepia(.12); }
+
+  /* 规则 */
+  .rules { flex: 1; min-width: 320px; }
+  .rules h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; opacity: .5; margin: 0 0 10px; }
+  .rule { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(120,120,128,.25); }
+  .rule:first-of-type { border-top: 0; }
+  .rule .n { width: 21px; height: 21px; flex: none; border-radius: 50%; background: var(--blue); color: #fff;
+             font-size: 12px; font-weight: 700; display: grid; place-items: center; margin-top: 2px; }
+  .rule b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .rule span { font-size: 13px; line-height: 1.6; opacity: .7; }
+  .note { margin-top: 16px; padding: 14px; border-radius: 14px; background: rgba(10,132,255,.09); font-size: 13px; line-height: 1.65; }
+</style>
+</head>
+<body>
+
+<header class="page">
+  <div>
+    <h1>AI Agent 框架方案</h1>
+    <p>把「四个功能页」换成「一个会做事的人」：对话是主界面，功能是它的手，历史是它的记忆。三屏共用一套 iOS 原生骨架。</p>
+    <p class="palette-note" id="paletteNote">系统蓝 · 直接用 iOS 系统色，最稳妥，长期看不腻。</p>
+  </div>
+  <div class="switches">
+    <div class="switch" role="group" aria-label="配色">
+      <button data-palette="system" aria-pressed="true">系统蓝</button>
+      <button data-palette="deep" aria-pressed="false">深海鲸</button>
+      <button data-palette="paper" aria-pressed="false">宣纸</button>
+    </div>
+    <div class="switch" role="group" aria-label="外观">
+      <button id="btn-light" aria-pressed="true">浅色</button>
+      <button id="btn-dark" aria-pressed="false">深色</button>
+    </div>
+  </div>
+</header>
+
+<div class="stage">
+
+  <!-- 屏 1：对话主屏 -->
+  <div class="phone-wrap">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>10:33</span><span class="island"></span>
+        <span class="right"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="bat"></span></span></div>
+
+      <div class="nav">
+        <div class="chev"><svg width="12" height="21" viewBox="0 0 12 21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10.5 10 19"/></svg></div>
+        <div class="title"><b>鲸</b><span>在线 · 刚查过 3 个来源</span></div>
+        <div class="act"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></div>
+      </div>
+
+      <div class="stream">
+        <div class="divider">今天 10:28</div>
+
+        <div class="row me"><div class="bubble me">今天有什么要做的</div></div>
+        <div class="row bot"><div class="avatar"></div><div class="bubble bot">今天 3 件：晚上八点打副本、交周报、给妈妈打电话。</div></div>
+
+        <div class="row me" style="margin-top:5px"><div class="bubble me">帮我找附近评价好的咖啡</div></div>
+
+        <div class="trace"><i></i>定位到「网易大厦 2 期」· 搜索了 3 个来源</div>
+        <div class="row bot"><div class="avatar"></div>
+          <div class="bubble bot">三家里星巴克（网商路店）评分最高，步行 6 分钟；二楼靠窗有插座。</div>
+        </div>
+
+        <div class="inset" style="margin-top:2px;margin-bottom:2px">
+          <div class="mapcard">
+            <div class="head"><span class="pin"></span>已标记 1 个地点<em>距你 420 米</em></div>
+            <div class="map"><span class="pinmark"></span></div>
+            <div class="name">星巴克（网商路店）</div>
+            <div class="addr">滨江区网商路 399 号</div>
+            <div class="open"><span>在系统地图中查看</span><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6 6.5l-4.5 5"/></svg></div>
+          </div>
+        </div>
+
+        <div class="inset chips"><span class="chip">来源 · 大众点评</span><span class="chip">来源 · 高德</span></div>
+        <div class="inset actions"><span>分享</span><span>复制</span><span>朗读</span><span>删除</span></div>
+      </div>
+
+      <div class="composer">
+        <div class="cbtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+        <div class="field">
+          <span>说句话，或者要我做点什么</span>
+          <div class="mic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3.2"/></svg></div>
+        </div>
+        <div class="cbtn send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></div>
+      </div>
+
+      <div class="tabbar">
+        <div class="tab on">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.4 2.8 10.6c0 2.4 1.4 4.5 3.6 5.9-.2 1.2-.7 2.4-1.5 3.4-.2.3.1.7.4.6 1.9-.5 3.4-1.3 4.4-2.1.7.1 1.5.2 2.3.2 5.1 0 9.2-3.4 9.2-7.6S17.1 3 12 3z"/></svg>
+          对话
+        </div>
+        <div class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>
+          能力
+        </div>
+        <div class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>
+          记事
+        </div>
+        <div class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.6-4 3.7-6.2 7.5-6.2s6.9 2.2 7.5 6.2"/></svg>
+          我的
+        </div>
+      </div>
+    </div></div>
+    <div class="caption">① 主界面：对话 + 工具过程 + 卡片化结果</div>
+  </div>
+
+  <!-- 屏 2：能力抽屉 -->
+  <div class="phone-wrap">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>10:33</span><span class="island"></span>
+        <span class="right"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="bat"></span></span></div>
+
+      <div class="nav">
+        <div class="chev"><svg width="12" height="21" viewBox="0 0 12 21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10.5 10 19"/></svg></div>
+        <div class="title"><b>鲸</b><span>在线</span></div>
+        <div class="act"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></div>
+      </div>
+
+      <div class="stream" style="opacity:.5; justify-content:flex-start; padding-top:14px">
+        <div class="divider">今天 10:28</div>
+        <div class="row me"><div class="bubble me">今天有什么要做的</div></div>
+        <div class="row bot"><div class="avatar"></div><div class="bubble bot">今天 3 件：晚上八点打副本、交周报、给妈妈打电话。</div></div>
+        <div class="row bot"><div class="avatar"></div><div class="bubble bot">要不要把周报挪到下午？上午你已经排了两件事。</div></div>
+        <div class="row me" style="margin-top:5px"><div class="bubble me">好，挪吧</div></div>
+        <div class="row bot"><div class="avatar"></div><div class="bubble bot">挪到 15:00 了，提醒会提前十分钟。</div></div>
+      </div>
+
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grabber"></div>
+        <h2>让它做什么</h2>
+        <div class="caps">
+          <div class="cap"><div class="ic" style="background:#4A90D9">天</div><span>天气</span></div>
+          <div class="cap"><div class="ic" style="background:#D9534F">股</div><span>行情</span></div>
+          <div class="cap"><div class="ic" style="background:#179A91">资</div><span>资讯</span></div>
+          <div class="cap"><div class="ic" style="background:#E0A030">榜</div><span>榜单</span></div>
+          <div class="cap"><div class="ic" style="background:#7A6BD9">记</div><span>记事</span></div>
+          <div class="cap"><div class="ic" style="background:#5A8F5A">库</div><span>文库</span></div>
+          <div class="cap"><div class="ic" style="background:#8E8E93">音</div><span>音乐</span></div>
+          <div class="cap"><div class="ic" style="background:#3C6E9E">搜</div><span>联网</span></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="caption">② 能力抽屉：功能不再占页签，变成它能调用的手</div>
+  </div>
+
+  <!-- 屏 3：会话历史 -->
+  <div class="phone-wrap">
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>10:33</span><span class="island"></span>
+        <span class="right"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="bat"></span></span></div>
+
+      <div class="nav large">
+        <div class="act" style="margin-left:auto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+      </div>
+      <div class="bigtitle"><b>对话</b></div>
+
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+        搜索
+      </div>
+
+      <div class="list">
+        <div class="sect">今天</div>
+        <div class="group">
+          <div class="conv">
+            <div class="line"><span class="unread"></span><b>早间简报</b><span class="time">07:30</span></div>
+            <p>今天 3 件事、一支下雨的可能，还有一句今日的话…</p>
+          </div>
+          <div class="conv">
+            <div class="line"><b>附近的咖啡</b><span class="time">10:12</span></div>
+            <p>附近三家里，星巴克评分最高、步行 6 分钟…</p>
+          </div>
+          <div class="conv">
+            <div class="line"><b>今天要做的事</b><span class="time">08:40</span></div>
+            <p>今天 3 件：晚上八点打副本、交周报…</p>
+          </div>
+        </div>
+
+        <div class="sect">昨天</div>
+        <div class="group">
+          <div class="conv">
+            <div class="line"><b>英伟达最近什么动静</b><span class="time">21:05</span></div>
+            <p>这周主要是数据中心订单和一段新架构的传闻…</p>
+          </div>
+          <div class="conv">
+            <div class="line"><b>帮我复盘这周的日记</b><span class="time">20:31</span></div>
+            <p>这周你写了 4 天，提到最多的是加班和…</p>
+          </div>
+        </div>
+
+        <div class="sect">更早</div>
+        <div class="group">
+          <div class="conv">
+            <div class="line"><b>上证现在多少点</b><span class="time">11-26</span></div>
+            <p>上证 3606.49，涨 3.73%…</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabbar">
+        <div class="tab on">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.4 2.8 10.6c0 2.4 1.4 4.5 3.6 5.9-.2 1.2-.7 2.4-1.5 3.4-.2.3.1.7.4.6 1.9-.5 3.4-1.3 4.4-2.1.7.1 1.5.2 2.3.2 5.1 0 9.2-3.4 9.2-7.6S17.1 3 12 3z"/></svg>
+          对话
+        </div>
+        <div class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>
+          能力
+        </div>
+        <div class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>
+          记事
+        </div>
+        <div class="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.6-4 3.7-6.2 7.5-6.2s6.9 2.2 7.5 6.2"/></svg>
+          我的
+        </div>
+      </div>
+    </div></div>
+    <div class="caption">③ 历史：对话本身成为可翻的资产，主动消息也在同一条流里</div>
+  </div>
+
+  <!-- 规则 -->
+  <div class="rules">
+    <h2>六条结构调整</h2>
+
+    <div class="rule"><div class="n">1</div><div>
+      <b>对话升为主界面</b>
+      <span>现在「首页」是卡片墙、「助手」只是四个页签之一。改成对话排第一，用户打开就是跟它说话，而不是先找功能。</span>
+    </div></div>
+
+    <div class="rule"><div class="n">2</div><div>
+      <b>功能变成「能力」，退到抽屉里</b>
+      <span>天气、行情、资讯、榜单、记事、文库不再各占页签，而是它调用的工具 + 你随手点开的入口（输入框左边的 +）。页签仍是 4 个，但换成 对话 / 能力 / 记事 / 我的。</span>
+    </div></div>
+
+    <div class="rule"><div class="n">3</div><div>
+      <b>输出统一成卡片</b>
+      <span>地图、榜单、待办、天气都从「跳页面」变成「对话里的一张卡」：地图卡已经做了，行情卡和待办卡按同样规则补齐。</span>
+    </div></div>
+
+    <div class="rule"><div class="n">4</div><div>
+      <b>过程要看得见</b>
+      <span>「定位到 ×× · 搜索了 3 个来源」这一行常驻在回答上方，失败时变成「天气接口没通，用的是缓存」，比转圈更有信任感。</span>
+    </div></div>
+
+    <div class="rule"><div class="n">5</div><div>
+      <b>多会话 + 记忆</b>
+      <span>历史按天分组、可搜索；长期偏好单独放「我的」里管，不再混在聊天记录里。</span>
+    </div></div>
+
+    <div class="rule"><div class="n">6</div><div>
+      <b>主动提醒同构</b>
+      <span>早间简报、晚间回顾、每日一句，其实就是它主动发来的消息——在「对话」里以未读卡片出现，而不是散落成通知。</span>
+    </div></div>
+
+    <div class="note">
+      <b>代价</b>：这个改动等于把现在的四页签推倒重来，工作量相当于重做导航层；而且「发现/股市」这类一眼扫完的内容，放进对话反而更慢。
+      折中做法是先做 1、3、4（对话升主界面、卡片化、过程可见），保留发现页作为「能力」的完整视图，等对话真的用顺了再收掉。
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const root = document.documentElement;
+  const light = document.getElementById('btn-light');
+  const dark = document.getElementById('btn-dark');
+  const note = document.getElementById('paletteNote');
+
+  const notes = {
+    system: "系统蓝 · 直接用 iOS 系统色，最稳妥，长期看不腻。",
+    deep: "深海鲸 · 墨蓝底 + 鲸蓝强调色，夜里看最舒服；代价是白天显得偏冷。",
+    paper: "宣纸 · 暖白纸感 + 朱砂强调色，和文库、日记最搭；行情数字会不够锐利。"
+  };
+
+  function setPalette(name) {
+    root.dataset.palette = name;
+    document.querySelectorAll('.switch [data-palette]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.palette === name);
+    });
+    note.textContent = notes[name];
+  }
+
+  function setTheme(mode) {
+    root.dataset.theme = mode;
+    light.setAttribute('aria-pressed', mode === 'light');
+    dark.setAttribute('aria-pressed', mode === 'dark');
+  }
+
+  document.querySelectorAll('.switch [data-palette]').forEach(function (b) {
+    b.addEventListener('click', function () { setPalette(b.dataset.palette); });
+  });
+  light.addEventListener('click', function () { setTheme('light'); });
+  dark.addEventListener('click', function () { setTheme('dark'); });
+
+  setPalette('system');
+  setTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+</script>
+</body>
+</html>
