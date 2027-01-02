@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鲸 · 能量球</title>
+<style>
+  :root {
+    --bg: #06070a;
+    --card: #0a0d13;
+    --text: #eef1f7;
+    --sub: rgba(238,241,247,.55);
+    --accent: #5aa9ff;
+  }
+  body[data-theme="light"] {
+    --bg: #e8edf5;
+    --card: #f8fbff;
+    --text: #1b2740;
+    --sub: rgba(27,39,64,.55);
+    --accent: #2f7fe0;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 26px; padding: 30px 16px;
+    transition: background .3s ease, color .3s ease;
+  }
+  .stage {
+    position: relative;
+    width: 420px; height: 420px;
+    display: grid; place-items: center;
+    background:
+      radial-gradient(300px 240px at 50% 42%, rgba(60,150,255,.16), transparent 70%),
+      var(--card);
+    border-radius: 40px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.35);
+  }
+  body[data-theme="light"] .stage { box-shadow: 0 24px 60px rgba(60,90,140,.18); }
+
+  .orb-wrap {
+    position: relative; width: 300px; height: 300px; border-radius: 50%;
+    filter: drop-shadow(0 0 34px rgba(80,175,255,.55)) drop-shadow(0 0 100px rgba(40,110,255,.30));
+  }
+  body[data-theme="light"] .orb-wrap {
+    filter: drop-shadow(0 18px 36px rgba(60,120,220,.28)) drop-shadow(0 0 40px rgba(120,190,255,.32));
+  }
+  canvas { width: 300px; height: 300px; display: block; border-radius: 50%; }
+
+  .halo {
+    position: absolute; inset: -16px; border-radius: 50%;
+    border: 1px solid rgba(140,205,255,.14);
+    animation: halo 3.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes halo {
+    0%,100% { transform: scale(1); opacity: .40; }
+    50% { transform: scale(1.035); opacity: 1; }
+  }
+
+  .caption { text-align: center; }
+  .caption h1 { margin: 0 0 6px; font-size: 20px; }
+  .caption p { margin: 0; font-size: 13px; color: var(--sub); }
+
+  .controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font: inherit; cursor: pointer;
+    padding: 10px 18px; border-radius: 999px;
+    border: 1px solid rgba(120,160,220,.25);
+    background: rgba(90,160,255,.12); color: var(--text);
+    transition: background .2s ease, transform .15s ease;
+  }
+  button:hover { background: rgba(90,160,255,.22); }
+  button:active { transform: scale(.96); }
+  button.primary { background: #3f7ae0; border-color: transparent; color: #fff; }
+  button.primary:hover { background: #4a86ee; }
+  input[type="range"] { width: 150px; accent-color: var(--accent); }
+  .level { width: 64px; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--sub); text-align: right; }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="stage">
+  <div class="orb-wrap">
+    <div class="halo"></div>
+    <canvas id="orb" width="600" height="600"></canvas>
+  </div>
+</div>
+
+<div class="caption">
+  <h1>能量球 · 版本 E</h1>
+  <p>中心炽亮核心，内部能量丝高速翻涌，外圈电弧随声音增强</p>
+</div>
+
+<div class="controls">
+  <button class="primary" id="simulate">模拟说话</button>
+  <input type="range" id="level" min="0" max="100" value="8">
+  <span class="level" id="levelText">8%</span>
+  <button id="theme">切浅色</button>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('orb');
+  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true });
+  const stage = document.querySelector('.stage');
+  if (!gl) {
+    stage.innerHTML = '<div style="color:#8ab4ff;font-size:14px">当前浏览器不支持 WebGL</div>';
+    return;
+  }
+
+  const vert = `
+    attribute vec2 a_pos;
+    void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+  `;
+
+  const frag = `
+    precision highp float;
+    uniform vec2 u_res;
+    uniform float u_time;
+    uniform float u_level;
+    uniform float u_light;
+
+    float hash(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = hash(i);
+      float b = hash(i + vec2(1.0, 0.0));
+      float c = hash(i + vec2(0.0, 1.0));
+      float d = hash(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float a = 0.5;
+      for (int i = 0; i < 5; i++) {
+        v += a * noise(p);
+        p = p * 2.05 + vec2(9.2, 7.4);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    void main() {
+      vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y) * 2.0;
+      float r = length(uv);
+      if (r > 1.0) { gl_FragColor = vec4(0.0); return; }
+
+      float z = sqrt(max(0.0, 1.0 - r * r));
+      float t = u_time;
+      float level = u_level;
+      float theta = atan(uv.y, uv.x);
+
+      // 清晰的能量环和放射丝，不再用烟雾噪声
+      float ringPhase = r * 16.0 - t * 2.8 + level * 8.0 + sin(theta * 3.0 + t * 0.8) * 0.5;
+      float rings = pow(abs(sin(ringPhase)), 20.0) * smoothstep(1.0, 0.25, r);
+
+      float filamentPhase = theta * 26.0 + sin(r * 7.0 - t * 2.2) * 0.7 + level * 4.0;
+      float filaments = pow(abs(sin(filamentPhase)), 30.0)
+        * smoothstep(0.08, 0.30, r)
+        * smoothstep(1.0, 0.70, r);
+
+      float corona = exp(-max(0.0, r - 0.36) * 8.0) * (0.45 + level * 0.4);
+
+      // 电弧：三条绕球体弯曲的亮线
+      float arcs = 0.0;
+      for (int i = 0; i < 3; i++) {
+        float base = float(i) * 2.094 + t * 0.22;
+        float curve = base + sin(r * 7.0 - t * 3.0 + float(i) * 1.7) * 0.28 * (0.5 + level);
+        float d = abs(theta - curve);
+        d = min(d, 6.2831853 - d);
+        float width = 0.010 + 0.010 * level;
+        arcs += smoothstep(width, 0.0, d) * smoothstep(0.98, 0.22, r) * (0.35 + level);
+      }
+
+      vec3 col;
+      if (u_light > 0.5) {
+        vec3 pearl = mix(vec3(0.98, 0.995, 1.0), vec3(0.74, 0.90, 1.0), smoothstep(0.0, 0.95, r));
+        vec3 ink = mix(vec3(0.10, 0.40, 0.86), vec3(0.05, 0.24, 0.62), 1.0 - level);
+        vec3 cyan = vec3(0.28, 0.68, 1.0);
+
+        col = pearl;
+        col -= ink * rings * (0.28 + level * 0.20);
+        col -= ink * filaments * (0.42 + level * 0.30);
+        col -= ink * arcs * (0.55 + level * 0.30);
+        col += cyan * filaments * (0.10 + level * 0.18);
+      } else {
+        vec3 deep = vec3(0.008, 0.020, 0.060);
+        vec3 blue = vec3(0.10, 0.42, 1.0);
+        vec3 cyan = vec3(0.42, 0.88, 1.0);
+        vec3 white = vec3(1.0);
+
+        col = deep;
+        col += blue * rings * (0.40 + level * 0.75);
+        col += cyan * filaments * (0.45 + level * 0.85);
+        col += cyan * arcs * 1.25;
+        col += blue * corona * 0.35;
+      }
+
+      float pulse = 0.92 + 0.08 * sin(t * 2.6 + r * 7.0 + level * 8.0);
+      col *= pulse;
+
+      float fres = pow(1.0 - z, 3.0);
+      col += vec3(0.26, 0.68, 1.0) * fres * (u_light > 0.5 ? 0.30 : 0.70);
+
+      float alpha = 1.0 - smoothstep(0.985, 1.0, r);
+      gl_FragColor = vec4(col, alpha);
+    }
+  `;
+
+  function compile(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(shader));
+      return null;
+    }
+    return shader;
+  }
+
+  const vs = compile(gl.VERTEX_SHADER, vert);
+  const fs = compile(gl.FRAGMENT_SHADER, frag);
+  if (!vs || !fs) return;
+
+  const program = gl.createProgram();
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.error(gl.getProgramInfoLog(program));
+    return;
+  }
+  gl.useProgram(program);
+
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const pos = gl.getAttribLocation(program, 'a_pos');
+  gl.enableVertexAttribArray(pos);
+  gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+
+  const uRes = gl.getUniformLocation(program, 'u_res');
+  const uTime = gl.getUniformLocation(program, 'u_time');
+  const uLevel = gl.getUniformLocation(program, 'u_level');
+  const uLight = gl.getUniformLocation(program, 'u_light');
+
+  let level = 0.08;
+  let target = 0.08;
+  let simulating = false;
+  const slider = document.getElementById('level');
+  const levelText = document.getElementById('levelText');
+  const simulateBtn = document.getElementById('simulate');
+  const themeBtn = document.getElementById('theme');
+
+  simulateBtn.addEventListener('click', () => {
+    simulating = !simulating;
+    simulateBtn.textContent = simulating ? '停止模拟' : '模拟说话';
+    simulateBtn.classList.toggle('primary', !simulating);
+    if (!simulating) { target = Number(slider.value) / 100; }
+  });
+
+  slider.addEventListener('input', () => {
+    simulating = false;
+    simulateBtn.textContent = '模拟说话';
+    simulateBtn.classList.add('primary');
+    target = Number(slider.value) / 100;
+  });
+
+  themeBtn.addEventListener('click', () => {
+    const light = document.body.dataset.theme !== 'light';
+    document.body.dataset.theme = light ? 'light' : 'dark';
+    themeBtn.textContent = light ? '切深色' : '切浅色';
+  });
+
+  let nextPulse = 0;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = 300;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+  }
+  resize();
+
+  const start = performance.now();
+  function frame(now) {
+    const seconds = (now - start) / 1000;
+
+    if (simulating && now > nextPulse) {
+      target = 0.30 + Math.random() * 0.65;
+      nextPulse = now + 260 + Math.random() * 420;
+    }
+    if (!simulating) {
+      target = Math.max(0.06, Number(slider.value) / 100) + Math.sin(seconds * 1.3) * 0.02;
+    }
+    level += (target - level) * 0.08;
+
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(uTime, seconds);
+    gl.uniform1f(uLevel, level);
+    gl.uniform1f(uLight, document.body.dataset.theme === 'light' ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    levelText.textContent = Math.round(level * 100) + '%';
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

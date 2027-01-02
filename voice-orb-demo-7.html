@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鲸 · Siri 原生复刻</title>
+<style>
+  :root {
+    --bg: #06070a;
+    --card: #0a0d13;
+    --text: #eef1f7;
+    --sub: rgba(238,241,247,.55);
+    --accent: #5aa9ff;
+  }
+  body[data-theme="light"] {
+    --bg: #e8edf5;
+    --card: #f8fbff;
+    --text: #1b2740;
+    --sub: rgba(27,39,64,.55);
+    --accent: #2f7fe0;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 26px; padding: 30px 16px;
+    transition: background .3s ease, color .3s ease;
+  }
+  .stage {
+    position: relative;
+    width: 420px; height: 420px;
+    display: grid; place-items: center;
+    background:
+      radial-gradient(320px 280px at 50% 42%, rgba(110,90,255,.16), transparent 70%),
+      var(--card);
+    border-radius: 40px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.35);
+  }
+  body[data-theme="light"] .stage { box-shadow: 0 24px 60px rgba(60,90,140,.18); }
+
+  .orb-wrap {
+    position: relative; width: 300px; height: 300px; border-radius: 50%;
+    filter: drop-shadow(0 0 34px rgba(140,130,255,.42)) drop-shadow(0 0 90px rgba(255,120,200,.18));
+  }
+  body[data-theme="light"] .orb-wrap {
+    filter: drop-shadow(0 18px 40px rgba(90,120,220,.24)) drop-shadow(0 0 40px rgba(180,150,255,.22));
+  }
+  canvas { width: 300px; height: 300px; display: block; border-radius: 50%; }
+
+  .halo {
+    position: absolute; inset: -16px; border-radius: 50%;
+    border: 1px solid rgba(180,170,255,.12);
+    animation: halo 4.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes halo {
+    0%,100% { transform: scale(1); opacity: .35; }
+    50% { transform: scale(1.03); opacity: .9; }
+  }
+
+  .caption { text-align: center; }
+  .caption h1 { margin: 0 0 6px; font-size: 20px; }
+  .caption p { margin: 0; font-size: 13px; color: var(--sub); }
+
+  .controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font: inherit; cursor: pointer;
+    padding: 10px 18px; border-radius: 999px;
+    border: 1px solid rgba(120,160,220,.25);
+    background: rgba(90,160,255,.12); color: var(--text);
+    transition: background .2s ease, transform .15s ease;
+  }
+  button:hover { background: rgba(90,160,255,.22); }
+  button:active { transform: scale(.96); }
+  button.primary { background: #3f7ae0; border-color: transparent; color: #fff; }
+  button.primary:hover { background: #4a86ee; }
+  input[type="range"] { width: 150px; accent-color: var(--accent); }
+  .level { width: 64px; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--sub); text-align: right; }
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="stage">
+  <div class="orb-wrap">
+    <div class="halo"></div>
+    <canvas id="orb" width="600" height="600"></canvas>
+  </div>
+</div>
+
+<div class="caption">
+  <h1>Siri 原生复刻 · 版本 G</h1>
+  <p>柔和的蓝紫粉橙光团互相融合流动，边缘带光晕</p>
+</div>
+
+<div class="controls">
+  <button class="primary" id="simulate">模拟说话</button>
+  <input type="range" id="level" min="0" max="100" value="8">
+  <span class="level" id="levelText">8%</span>
+  <button id="theme">切浅色</button>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('orb');
+  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true });
+  const stage = document.querySelector('.stage');
+  if (!gl) {
+    stage.innerHTML = '<div style="color:#8ab4ff;font-size:14px">当前浏览器不支持 WebGL</div>';
+    return;
+  }
+
+  const vert = `
+    attribute vec2 a_pos;
+    void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+  `;
+
+  const frag = `
+    precision highp float;
+    uniform vec2 u_res;
+    uniform float u_time;
+    uniform float u_level;
+    uniform float u_light;
+
+    vec3 siriPalette(float v) {
+      vec3 cyan = vec3(0.22, 0.86, 1.00);
+      vec3 blue = vec3(0.24, 0.48, 1.00);
+      vec3 violet = vec3(0.62, 0.34, 1.00);
+      vec3 pink = vec3(1.00, 0.36, 0.76);
+
+      v = clamp(v, 0.0, 1.0);
+      if (v < 0.34) return mix(cyan, blue, smoothstep(0.0, 0.34, v));
+      if (v < 0.68) return mix(blue, violet, smoothstep(0.34, 0.68, v));
+      return mix(violet, pink, smoothstep(0.68, 1.0, v));
+    }
+
+    void main() {
+      vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y) * 2.0;
+      float r = length(uv);
+      if (r > 1.0) { gl_FragColor = vec4(0.0); return; }
+
+      float z = sqrt(max(0.0, 1.0 - r * r));
+      float t = u_time;
+      float level = u_level;
+
+      // 平滑色场：青 → 蓝 → 紫 → 粉，保持干净不发灰
+      float w1 = fbm(uv * 1.70 + vec2(t * 0.30, -t * 0.22) + level * 0.40);
+      float w2 = fbm(uv * 3.05 + vec2(-t * 0.20, t * 0.26) + w1 * 1.60);
+      float v = clamp(w1 * 0.62 + w2 * 0.55 + level * 0.08, 0.0, 1.0);
+
+      vec3 col = siriPalette(v);
+      float luma = dot(col, vec3(0.299, 0.587, 0.114));
+      col = mix(vec3(luma), col, 1.30);
+      col = clamp(col, 0.0, 1.0);
+
+      col *= 0.58 + 0.42 * z;
+      col *= 1.0 + level * 0.28;
+
+      col += vec3(0.78, 0.92, 1.0) * exp(-r * r * 9.0) * 0.16;
+      col += vec3(0.45, 0.75, 1.0) * pow(1.0 - z, 2.6) * (0.45 + level * 0.45);
+
+      // 左上镜面高光
+      vec3 n = normalize(vec3(uv, z));
+      vec3 lightDir = normalize(vec3(-0.42, 0.62, 0.86));
+      float spec = pow(max(dot(n, lightDir), 0.0), 38.0);
+      col += vec3(1.0) * spec * 0.28;
+
+      if (u_light > 0.5) {
+        col = mix(col, vec3(1.0), 0.26);
+        col *= 0.97;
+      }
+
+      float alpha = 1.0 - smoothstep(0.97, 1.0, r);
+      gl_FragColor = vec4(col, alpha);
+    }
+  `;
+
+  function compile(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(shader));
+      return null;
+    }
+    return shader;
+  }
+
+  const vs = compile(gl.VERTEX_SHADER, vert);
+  const fs = compile(gl.FRAGMENT_SHADER, frag);
+  if (!vs || !fs) return;
+
+  const program = gl.createProgram();
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.error(gl.getProgramInfoLog(program));
+    return;
+  }
+  gl.useProgram(program);
+
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const pos = gl.getAttribLocation(program, 'a_pos');
+  gl.enableVertexAttribArray(pos);
+  gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+
+  const uRes = gl.getUniformLocation(program, 'u_res');
+  const uTime = gl.getUniformLocation(program, 'u_time');
+  const uLevel = gl.getUniformLocation(program, 'u_level');
+  const uLight = gl.getUniformLocation(program, 'u_light');
+
+  let level = 0.08;
+  let target = 0.08;
+  let simulating = false;
+  const slider = document.getElementById('level');
+  const levelText = document.getElementById('levelText');
+  const simulateBtn = document.getElementById('simulate');
+  const themeBtn = document.getElementById('theme');
+
+  simulateBtn.addEventListener('click', () => {
+    simulating = !simulating;
+    simulateBtn.textContent = simulating ? '停止模拟' : '模拟说话';
+    simulateBtn.classList.toggle('primary', !simulating);
+    if (!simulating) { target = Number(slider.value) / 100; }
+  });
+
+  slider.addEventListener('input', () => {
+    simulating = false;
+    simulateBtn.textContent = '模拟说话';
+    simulateBtn.classList.add('primary');
+    target = Number(slider.value) / 100;
+  });
+
+  themeBtn.addEventListener('click', () => {
+    const light = document.body.dataset.theme !== 'light';
+    document.body.dataset.theme = light ? 'light' : 'dark';
+    themeBtn.textContent = light ? '切深色' : '切浅色';
+  });
+
+  let nextPulse = 0;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = 300;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+  }
+  resize();
+
+  const start = performance.now();
+  function frame(now) {
+    const seconds = (now - start) / 1000;
+
+    if (simulating && now > nextPulse) {
+      target = 0.30 + Math.random() * 0.65;
+      nextPulse = now + 260 + Math.random() * 420;
+    }
+    if (!simulating) {
+      target = Math.max(0.06, Number(slider.value) / 100) + Math.sin(seconds * 1.3) * 0.02;
+    }
+    level += (target - level) * 0.08;
+
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(uTime, seconds);
+    gl.uniform1f(uLevel, level);
+    gl.uniform1f(uLight, document.body.dataset.theme === 'light' ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    levelText.textContent = Math.round(level * 100) + '%';
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
